@@ -1,0 +1,2650 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>滿月夜的陸蟹觀察家</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Press+Start+2P&display=swap">
+  <style>
+    /* 復古掌機 5:4 視窗與響應式容器單位設計 */
+    :root {
+      --night: #120f2e;
+      --night-2: #1e1a4a;
+      --panel: #f6f1d4;
+      --ink: #1b1638;
+      --moon: #f4efc8;
+      --crab: #e8622c;
+      --good: #4fcf86;
+      --warn: #f2c230;
+      --bad: #e8564a;
+      --line: #0b0920;
+      --edge: #9d95dc;
+      --gold: #ffd23a;
+      --f-px: 'Press Start 2P', ui-monospace, monospace;
+      --f-zh: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      background: var(--night);
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      padding-block: 14px;
+      padding-left: max(14px, env(safe-area-inset-left, 0px));
+      padding-right: max(14px, env(safe-area-inset-right, 0px));
+      color: var(--moon);
+      font-family: var(--f-zh);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    img {
+      max-width: 100%;
+    }
+
+    [hidden]:not([hidden="until-found" i]) {
+      display: none !important;
+    }
+
+    .wrap {
+      max-width: 740px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .game {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 5 / 4;
+      container-type: inline-size;
+      overflow: hidden;
+      background: #05040f;
+      border: 4px solid #3a338a;
+      box-shadow: 0 0 0 4px var(--line), 0 12px 32px rgba(0, 0, 0, 0.55);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    #world {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      display: block;
+    }
+
+    canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible {
+      outline: 0.5cqw solid #fff;
+      outline-offset: 0.3cqw;
+    }
+
+    /* ==================== HUD 狀態列 ==================== */
+    .hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      font-size: 2.35cqw;
+      color: var(--ink);
+      z-index: 2;
+    }
+
+    .hud .box {
+      position: absolute;
+      top: 1.4cqw;
+      background: var(--panel);
+      border: 0.5cqw solid var(--line);
+      box-shadow: inset 0 0 0 0.3cqw var(--edge);
+      padding: 0.85cqw 1.35cqw;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55cqw;
+      line-height: 1.2;
+    }
+
+    .hud .tl {
+      left: 1.4cqw;
+      align-items: flex-start;
+    }
+
+    .hud .tr {
+      right: 1.4cqw;
+      align-items: flex-end;
+    }
+
+    .hud .bl {
+      position: absolute;
+      left: 1.4cqw;
+      bottom: 1.4cqw;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.9cqw;
+    }
+
+    .hud .zone-pill {
+      position: absolute;
+      left: 50%;
+      top: 1.4cqw;
+      transform: translateX(-50%);
+      background: rgba(11, 9, 32, 0.82);
+      color: var(--moon);
+      border: 0.35cqw solid #5a53c8;
+      padding: 0.55cqw 1.4cqw;
+      font-size: 2.1cqw;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .px {
+      font-family: var(--f-px);
+      font-size: 0.8em;
+      letter-spacing: 0.02em;
+    }
+
+    .mini {
+      pointer-events: auto;
+      cursor: pointer;
+      font: 700 2.15cqw var(--f-zh);
+      color: var(--ink);
+      background: var(--gold);
+      border: 0.4cqw solid var(--line);
+      padding: 0.45cqw 1.1cqw;
+      box-shadow: 0 0.4cqw 0 #b88a00;
+    }
+
+    .mini:active {
+      transform: translateY(0.3cqw);
+      box-shadow: 0 0.1cqw 0 #b88a00;
+    }
+
+    .mini.alt {
+      background: #9be7ff;
+      box-shadow: 0 0.4cqw 0 #4895b5;
+    }
+
+    .mini.alt:active {
+      box-shadow: 0 0.1cqw 0 #4895b5;
+    }
+
+    /* ==================== 通用按鈕與彈窗面板 ==================== */
+    .btn {
+      cursor: pointer;
+      font: 700 3.2cqw var(--f-zh);
+      color: var(--ink);
+      background: var(--gold);
+      border: 0.5cqw solid var(--line);
+      padding: 1.2cqw 3cqw;
+      box-shadow: 0 0.7cqw 0 #b88a00;
+    }
+
+    .btn:active {
+      transform: translateY(0.5cqw);
+      box-shadow: 0 0.2cqw 0 #b88a00;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(8, 6, 28, 0.86);
+    }
+
+    .panel {
+      width: 91%;
+      max-height: 94%;
+      overflow: auto;
+      background: var(--panel);
+      color: var(--ink);
+      border: 0.8cqw solid var(--line);
+      box-shadow: inset 0 0 0 0.5cqw var(--edge);
+      padding: 2.4cqw 2.8cqw;
+      display: flex;
+      flex-direction: column;
+      gap: 1.6cqw;
+      font-size: 2.8cqw;
+    }
+
+    .panel h2 {
+      margin: 0;
+      font-size: 4cqw;
+      line-height: 1.2;
+    }
+
+    .panel h3 {
+      margin: 0;
+      font-size: 3.1cqw;
+      color: #2b245c;
+    }
+
+    .panel .head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 2cqw;
+    }
+
+    .panel ul {
+      margin: 0;
+      padding-left: 3.6cqw;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75cqw;
+    }
+
+    .panel p {
+      margin: 0;
+    }
+
+    .dim {
+      color: #5b5486;
+    }
+
+    /* ==================== 標題封面 ==================== */
+    #title .panel {
+      align-items: center;
+      text-align: center;
+      background: linear-gradient(#1b1650, #2c2878);
+      color: var(--moon);
+      gap: 1.8cqw;
+    }
+
+    #title h1 {
+      margin: 0;
+      font-size: 7.8cqw;
+      line-height: 1.15;
+      font-weight: 900;
+      letter-spacing: 0.3cqw;
+      text-shadow: 0.6cqw 0.6cqw 0 var(--line), 0 0 3cqw rgba(244, 239, 200, 0.5);
+    }
+
+    #title .sub {
+      font-size: 3.1cqw;
+      color: #c9c3f5;
+    }
+
+    #title .how {
+      font-size: 2.6cqw;
+      color: #c9c3f5;
+      max-width: 74cqw;
+    }
+
+    #titleCv {
+      width: 20cqw;
+    }
+
+    /* ==================== 圖鑑相簿與徽章 ==================== */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5cqw;
+    }
+
+    .card {
+      background: #fff;
+      border: 0.4cqw solid var(--line);
+      padding: 1.1cqw;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5cqw;
+      text-align: center;
+      min-width: 0;
+    }
+
+    .card canvas {
+      width: 100%;
+      background: #1d1b4a;
+      max-width: 19cqw;
+    }
+
+    .card .no {
+      font-family: var(--f-px);
+      font-size: 1.65cqw;
+      color: #5b5486;
+    }
+
+    .card .nm {
+      font-weight: 900;
+      font-size: 2.7cqw;
+      line-height: 1.2;
+    }
+
+    .card .st {
+      color: #c98a00;
+      font-size: 2.5cqw;
+      letter-spacing: 0.15cqw;
+    }
+
+    .card .ds {
+      font-size: 2.05cqw;
+      line-height: 1.35;
+      color: #3b3560;
+    }
+
+    .card .ct {
+      font-size: 2.05cqw;
+      font-weight: 700;
+      color: #1f6f46;
+      background: #e6f7ed;
+      padding: 0.25cqw 0.8cqw;
+      border: 0.25cqw solid #8cd1ab;
+    }
+
+    .card.lock {
+      background: #ddd9ee;
+    }
+
+    .card.lock .nm {
+      color: #5b5486;
+    }
+
+    .badges-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.2cqw;
+    }
+
+    .badge-item {
+      display: flex;
+      align-items: center;
+      gap: 1.2cqw;
+      padding: 1cqw 1.3cqw;
+      background: #fff;
+      border: 0.35cqw solid var(--line);
+      font-size: 2.2cqw;
+    }
+
+    .badge-item.lock {
+      background: #e2def0;
+      opacity: 0.72;
+    }
+
+    .badge-ico {
+      font-size: 3.8cqw;
+      flex: 0 0 auto;
+    }
+
+    /* ==================== 觀察筆記（錯題複習） ==================== */
+    .note-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1.2cqw;
+    }
+
+    .note-card {
+      background: #fff;
+      border: 0.35cqw solid var(--line);
+      padding: 1.2cqw 1.5cqw;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5cqw;
+      font-size: 2.45cqw;
+    }
+
+    .note-q {
+      font-weight: 900;
+      color: #1b1638;
+    }
+
+    .note-a {
+      color: #1f8a50;
+      font-weight: 700;
+    }
+
+    .note-i {
+      color: #453e70;
+      font-size: 2.25cqw;
+    }
+
+    /* ==================== 提示橫幅 (Toast) ==================== */
+    .toast {
+      position: absolute;
+      left: 50%;
+      top: 14.5cqw;
+      transform: translateX(-50%);
+      z-index: 6;
+      background: var(--ink);
+      color: var(--moon);
+      border: 0.4cqw solid var(--moon);
+      padding: 0.9cqw 2.2cqw;
+      font-size: 2.7cqw;
+      font-weight: 700;
+      white-space: nowrap;
+      max-width: 92%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 0.6cqw 0 rgba(0, 0, 0, 0.5);
+    }
+
+    .toast.ach {
+      background: #2b1f00;
+      color: #ffe875;
+      border-color: var(--gold);
+    }
+
+    /* ==================== 寶可夢風格對戰畫面 ==================== */
+    .battle {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      background: var(--line);
+      font-size: 2.6cqw;
+      color: var(--ink);
+    }
+
+    .stage {
+      position: relative;
+      flex: 0 0 52%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 12% 18%, #fff 0 0.2cqw, transparent 0.25cqw),
+        radial-gradient(circle at 38% 9%, #fff 0 0.2cqw, transparent 0.25cqw),
+        radial-gradient(circle at 63% 22%, #fff 0 0.2cqw, transparent 0.25cqw),
+        radial-gradient(circle at 88% 12%, #fff 0 0.2cqw, transparent 0.25cqw),
+        linear-gradient(#171347 0%, #2d2a78 62%, #2a5f4d 62.1%, #1f4a3d 100%);
+    }
+
+    /* 依遇敵生態區切換舞台背景 */
+    .stage.zone-pond {
+      background:
+        radial-gradient(circle at 18% 14%, #fff 0 0.2cqw, transparent 0.25cqw),
+        radial-gradient(circle at 76% 18%, #fff 0 0.2cqw, transparent 0.25cqw),
+        linear-gradient(#121a45 0%, #213e6e 62%, #244b7a 62.1%, #18365c 100%);
+    }
+
+    .stage.zone-road {
+      background:
+        radial-gradient(circle at 22% 16%, #fff 0 0.2cqw, transparent 0.25cqw),
+        radial-gradient(circle at 82% 12%, #fff 0 0.2cqw, transparent 0.25cqw),
+        linear-gradient(#141236 0%, #262552 62%, #3a3a4c 62.1%, #2b2b38 100%);
+    }
+
+    .moon {
+      position: absolute;
+      left: 5cqw;
+      top: 3cqw;
+      width: 7cqw;
+      height: 7cqw;
+      background: var(--moon);
+      box-shadow: 0 0 3cqw rgba(244, 239, 200, 0.55), inset -1cqw -0.8cqw 0 #d8d2a0;
+    }
+
+    .stage-zone-tag {
+      position: absolute;
+      left: 14cqw;
+      top: 3.2cqw;
+      background: rgba(11, 9, 32, 0.65);
+      color: #d9d4ff;
+      border: 0.25cqw solid rgba(157, 149, 220, 0.6);
+      padding: 0.4cqw 1.1cqw;
+      font-size: 2cqw;
+      font-weight: 700;
+    }
+
+    .pad {
+      position: absolute;
+      background: #16382d;
+      border-radius: 50%;
+    }
+
+    .stage.zone-pond .pad {
+      background: #153459;
+    }
+
+    .stage.zone-road .pad {
+      background: #23232e;
+    }
+
+    .padE {
+      right: 7cqw;
+      top: 35cqw;
+      width: 34cqw;
+      height: 5cqw;
+    }
+
+    .padP {
+      left: 4cqw;
+      bottom: 1cqw;
+      width: 20cqw;
+      height: 4cqw;
+    }
+
+    #enemyCv {
+      position: absolute;
+      right: 10cqw;
+      top: 12.5cqw;
+      width: 27cqw;
+    }
+
+    #meCv {
+      position: absolute;
+      left: 7.5cqw;
+      bottom: 3cqw;
+      width: 13cqw;
+    }
+
+    .enemy-in {
+      animation: slidein 0.7s steps(7) both;
+    }
+
+    @keyframes slidein {
+      from { transform: translateX(60cqw); }
+      to { transform: none; }
+    }
+
+    .gone {
+      transition: transform 0.7s steps(7), opacity 0.7s steps(7);
+      transform: translateY(8cqw) scale(0.15);
+      opacity: 0;
+    }
+
+    .enemyinfo, .meinfo {
+      position: absolute;
+      background: var(--panel);
+      border: 0.5cqw solid var(--line);
+      box-shadow: inset 0 0 0 0.3cqw var(--edge);
+      padding: 1cqw 1.6cqw;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65cqw;
+      line-height: 1.2;
+    }
+
+    .enemyinfo {
+      right: 1.6cqw;
+      top: 1.6cqw;
+      width: 52cqw;
+    }
+
+    .meinfo {
+      left: 25cqw;
+      bottom: 2cqw;
+      width: 34cqw;
+    }
+
+    .en {
+      font-size: 3cqw;
+      font-weight: 900;
+    }
+
+    .es {
+      color: #c98a00;
+      letter-spacing: 0.2cqw;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .es small {
+      color: var(--ink);
+      font-size: 2.2cqw;
+      letter-spacing: 0;
+    }
+
+    .focus {
+      display: flex;
+      align-items: center;
+      gap: 1cqw;
+      font-size: 2.2cqw;
+    }
+
+    .focus .bar {
+      flex: 1;
+    }
+
+    .focus b {
+      min-width: 4cqw;
+      text-align: right;
+    }
+
+    .bar {
+      height: 1.9cqw;
+      background: #2a2550;
+      border: 0.35cqw solid var(--line);
+      overflow: hidden;
+    }
+
+    .bar i {
+      display: block;
+      height: 100%;
+      width: 100%;
+      background: var(--good);
+    }
+
+    .bar.mid i {
+      background: var(--warn);
+    }
+
+    .bar.low i {
+      background: var(--bad);
+      animation: blink 0.4s steps(2) infinite;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0.35; }
+    }
+
+    #rateFill {
+      background: #58a6ff;
+      width: 0;
+    }
+
+    .mr {
+      font-size: 2.3cqw;
+    }
+
+    .flash {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .flash.go {
+      animation: shot 0.75s ease-out;
+    }
+
+    @keyframes shot {
+      0% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    .ui {
+      flex: 1;
+      min-height: 0;
+      padding: 1.4cqw;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2cqw;
+      background: #2a2560;
+    }
+
+    .dialog {
+      flex: 0 0 14.5cqw;
+      background: var(--panel);
+      border: 0.6cqw solid var(--line);
+      box-shadow: inset 0 0 0 0.4cqw #fff, inset 0 0 0 0.8cqw #6a62b8;
+      padding: 1.5cqw 2.1cqw;
+      font-size: 3.3cqw;
+      font-weight: 700;
+      line-height: 1.3;
+      display: flex;
+      align-items: center;
+      overflow: auto;
+    }
+
+    .dialog p {
+      margin: 0;
+    }
+
+    .dialog.fb {
+      font-size: 2.9cqw;
+    }
+
+    .v {
+      padding: 0 0.8cqw;
+      margin-right: 0.8cqw;
+      color: #fff;
+    }
+
+    .v.ok {
+      background: #1f9d5a;
+    }
+
+    .v.no {
+      background: #c2382d;
+    }
+
+    .row {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      gap: 1.2cqw;
+    }
+
+    .item {
+      flex: 0 0 19cqw;
+      cursor: pointer;
+      background: #5b9dd6;
+      border: 0.5cqw solid var(--line);
+      box-shadow: 0 0.6cqw 0 #2f6aa0;
+      font-weight: 900;
+      font-size: 3cqw;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5cqw;
+      color: #0b0920;
+    }
+
+    .item small {
+      font-size: 2.1cqw;
+      font-weight: 700;
+    }
+
+    .item:disabled {
+      opacity: 0.4;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    .opts {
+      flex: 1;
+      display: grid;
+      grid-template: 1fr 1fr / 1fr 1fr;
+      gap: 1.2cqw;
+      min-width: 0;
+    }
+
+    .opt {
+      cursor: pointer;
+      background: var(--panel);
+      border: 0.5cqw solid var(--line);
+      box-shadow: 0 0.5cqw 0 #8a82c8;
+      font-size: 2.95cqw;
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--ink);
+      padding: 0.4cqw 1cqw;
+      display: flex;
+      align-items: center;
+      gap: 1cqw;
+      text-align: left;
+      min-width: 0;
+    }
+
+    .opt .lt {
+      font-family: var(--f-px);
+      font-size: 2.2cqw;
+      color: #6a62b8;
+      flex: 0 0 auto;
+    }
+
+    @media (hover: hover) {
+      .opt:not(:disabled):hover {
+        background: #fff;
+      }
+    }
+
+    .opt:disabled {
+      cursor: default;
+    }
+
+    .opt.right {
+      background: #8be0aa;
+      box-shadow: 0 0.5cqw 0 #2f9a5c;
+    }
+
+    .opt.wrong {
+      background: #f2938b;
+      box-shadow: 0 0.5cqw 0 #c2382d;
+    }
+
+    .opt.gone2 {
+      opacity: 0.25;
+      text-decoration: line-through;
+    }
+
+    /* ==================== 拍照結算拍立得動畫 ==================== */
+    .resp {
+      align-items: center;
+      text-align: center;
+      gap: 1.4cqw;
+      width: 85%;
+    }
+
+    .resp canvas {
+      width: 30cqw;
+      background: #fff;
+      border: 1.2cqw solid #fff;
+      box-shadow: 0 0.6cqw 0 0.3cqw #8a82c8;
+      outline: 0.3cqw solid var(--line);
+    }
+
+    .photo-develop {
+      animation: develop 0.85s steps(6) both;
+    }
+
+    @keyframes develop {
+      0% { filter: brightness(2.4) contrast(0.3); transform: scale(0.92); }
+      100% { filter: none; transform: scale(1); }
+    }
+
+    .resp .lines {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55cqw;
+      font-weight: 700;
+      font-size: 2.9cqw;
+    }
+
+    .resp .big {
+      color: #1f9d5a;
+    }
+
+    .resp .gold {
+      color: #c98a00;
+    }
+
+    /* ==================== 觸控虛擬十字鍵 ==================== */
+    .dpad {
+      display: none;
+      margin: 0 auto;
+      grid-template-columns: repeat(3, 60px);
+      grid-template-rows: repeat(3, 60px);
+      gap: 4px;
+      touch-action: none;
+    }
+
+    @media (pointer: coarse), (max-width: 700px) {
+      .dpad {
+        display: grid;
+      }
+    }
+
+    .dpad[data-off] {
+      opacity: 0.3;
+    }
+
+    .dp {
+      background: #2d2a78;
+      border: 3px solid #6a62b8;
+      border-radius: 0;
+      position: relative;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .dp.on {
+      background: #5a53c8;
+    }
+
+    .dp::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      border: 10px solid transparent;
+      transform: translate(-50%, -50%);
+    }
+
+    .dp[data-k=up] { grid-column: 2; grid-row: 1; }
+    .dp[data-k=up]::before { border-bottom-color: var(--moon); margin-top: -4px; }
+    .dp[data-k=left] { grid-column: 1; grid-row: 2; }
+    .dp[data-k=left]::before { border-right-color: var(--moon); margin-left: -4px; }
+    .dp[data-k=right] { grid-column: 3; grid-row: 2; }
+    .dp[data-k=right]::before { border-left-color: var(--moon); margin-left: 4px; }
+    .dp[data-k=down] { grid-column: 2; grid-row: 3; }
+    .dp[data-k=down]::before { border-top-color: var(--moon); margin-top: 4px; }
+
+    .tip {
+      margin: 0;
+      text-align: center;
+      color: #a9a3dc;
+      font-size: 13px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="wrap">
+    <div class="game" id="game">
+      <!-- 夜間棲息地主畫布 -->
+      <canvas id="world" width="320" height="256" aria-label="夜間棲息地地圖"></canvas>
+
+      <!-- 探索畫面 HUD -->
+      <div class="hud" id="hud">
+        <div class="box tl">
+          <div>圖鑑 <span class="px" id="hCol">0/9</span>　徽章 <span class="px" id="hBdg">0/6</span></div>
+          <div style="display:flex;gap:.8cqw">
+            <button class="mini" id="btnAlbum" type="button">圖鑑相簿</button>
+            <button class="mini alt" id="btnNotes" type="button">觀察筆記 <span id="hNoteCnt">0</span></button>
+          </div>
+        </div>
+
+        <div class="zone-pill" id="hZone">🌲 海岸防風林</div>
+
+        <div class="box tr">
+          <div>SCORE <span class="px" id="hScore">0000</span></div>
+          <div>刷新 <span class="px" id="hTimer">00:30</span></div>
+        </div>
+
+        <div class="bl">
+          <button class="mini" id="btnSound" type="button">音效：開</button>
+          <button class="mini" id="btnHelp" type="button">操作說明</button>
+        </div>
+      </div>
+
+      <!-- 寶可夢風格對戰畫面 -->
+      <div class="battle" id="battle" hidden>
+        <div class="stage" id="stage">
+          <div class="moon"></div>
+          <div class="stage-zone-tag" id="stageZoneTag">🌲 海岸防風林</div>
+
+          <div class="enemyinfo">
+            <div class="en"><span class="px" id="eNo"></span> <span id="eName"></span></div>
+            <div class="es"><span id="eStars"></span><small id="eRar"></small></div>
+            <div class="focus">
+              <span>專注力</span>
+              <div class="bar" id="focusBar"><i id="focusFill"></i></div>
+              <b class="px" id="timeNum">20</b>
+            </div>
+          </div>
+
+          <div class="pad padE"></div>
+          <div class="pad padP"></div>
+          <canvas id="enemyCv" width="128" height="120"></canvas>
+          <canvas id="meCv" width="84" height="98"></canvas>
+
+          <div class="meinfo">
+            <div>第 <b id="qNo">1</b>／5 題</div>
+            <div class="mr">拍照成功率 <b id="rateTxt">0%</b></div>
+            <div class="bar"><i id="rateFill"></i></div>
+          </div>
+
+          <div class="flash" id="flash"></div>
+        </div>
+
+        <div class="ui">
+          <div class="dialog" id="dialog" aria-live="polite"><p id="qText"></p></div>
+          <div class="row">
+            <button class="item" id="scope" type="button">
+              <span>🔭 望遠鏡</span>
+              <small id="scopeLeft">剩 1 次</small>
+            </button>
+            <div class="opts" id="opts">
+              <button class="opt" type="button" data-i="0"></button>
+              <button class="opt" type="button" data-i="1"></button>
+              <button class="opt" type="button" data-i="2"></button>
+              <button class="opt" type="button" data-i="3"></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 拍照結算視窗 -->
+        <div class="overlay" id="result" hidden>
+          <div class="panel resp">
+            <h2 id="rTitle"></h2>
+            <canvas id="photoCv" width="128" height="112"></canvas>
+            <div class="lines" id="rLines"></div>
+            <button class="btn" id="rBack" type="button">回到棲息地 (Enter)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 動態提示橫幅 -->
+      <div class="toast" id="toast" hidden></div>
+
+      <!-- 開場標題畫面 -->
+      <div class="overlay" id="title">
+        <div class="panel">
+          <canvas id="titleCv" width="96" height="84"></canvas>
+          <h1>滿月夜的<br>陸蟹觀察家</h1>
+          <div class="sub">兇狠圓軸蟹生態探險・完整強化版</div>
+          <button class="btn" id="btnStart" type="button">開始探險 (Enter)</button>
+          <div class="how">走進發亮眼睛的草叢展開觀察，不同棲息地會遇見不同裝扮的兇狠圓軸蟹！</div>
+        </div>
+      </div>
+
+      <!-- 圖鑑相簿與觀察徽章彈窗 -->
+      <div class="overlay" id="album" hidden>
+        <div class="panel">
+          <div class="head">
+            <h2>📖 觀察圖鑑 <span class="px" id="aCol"></span></h2>
+            <button class="mini" id="albumClose" type="button">關閉 (Esc)</button>
+          </div>
+          <div class="grid" id="albumGrid"></div>
+
+          <div class="head" style="margin-top:.8cqw;border-top:.3cqw dashed #b8b094;padding-top:1.2cqw">
+            <h3>🏅 生態觀察家徽章 <span class="px" id="aBdg"></span></h3>
+            <span class="dim" id="aBest"></span>
+          </div>
+          <div class="badges-grid" id="badgeGrid"></div>
+        </div>
+      </div>
+
+      <!-- 觀察筆記（錯題複習室）彈窗 -->
+      <div class="overlay" id="notes" hidden>
+        <div class="panel">
+          <div class="head">
+            <h2>📝 觀察筆記（錯題複習）</h2>
+            <div style="display:flex;gap:1cqw">
+              <button class="mini alt" id="notesClear" type="button">清空已學會</button>
+              <button class="mini" id="notesClose" type="button">關閉 (Esc)</button>
+            </div>
+          </div>
+          <p class="dim">這裡會自動記下答錯或超時的題目，重溫生態小知識，下次一定能全對！</p>
+          <div class="note-list" id="noteList"></div>
+        </div>
+      </div>
+
+      <!-- 操作說明彈窗 -->
+      <div class="overlay" id="help" hidden>
+        <div class="panel">
+          <div class="head">
+            <h2>❓ 操作與生態調查說明</h2>
+            <button class="mini" id="helpClose" type="button">關閉 (Esc)</button>
+          </div>
+          <ul>
+            <li><b>移動探索</b>：方向鍵或 WASD（行動裝置用下方十字鍵）在棲息地移動。</li>
+            <li><b>生態分區</b>：防風林、魚塭泥堤與夜間馬路旁，會出現不同裝扮的兇狠圓軸蟹！</li>
+            <li><b>五題觀察</b>：每次遭遇 5 題、每題 20 秒。答對 1 題增加 <b>20% 拍照成功率</b>。</li>
+            <li><b>輔助望遠鏡</b>：每場可用 1 次（快捷鍵 <b>T</b>），刪掉 2 個錯誤選項並重置時間為 15 秒。</li>
+            <li><b>快捷鍵</b>：戰鬥中按 <b>1～4</b> 作答；結算按 <b>Enter / 空白鍵</b>返回；彈窗按 <b>Esc</b> 關閉。</li>
+            <li><b>定時刷新</b>：棲息地每 30 秒會刷新出新的神秘陸蟹（剛冒出前 0.8 秒為觀察安全期）。</li>
+          </ul>
+          <button class="mini" id="btnReset" type="button" style="align-self:flex-start">清除全部存檔紀錄</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 手機/平板虛擬十字鍵 -->
+    <div class="dpad" id="dpad">
+      <button class="dp" data-k="up" type="button" aria-label="上"></button>
+      <button class="dp" data-k="left" type="button" aria-label="左"></button>
+      <button class="dp" data-k="right" type="button" aria-label="右"></button>
+      <button class="dp" data-k="down" type="button" aria-label="下"></button>
+    </div>
+
+    <p class="tip">電腦：方向鍵 / WASD 移動，戰鬥按 1～4 作答、T 用望遠鏡，結算按 Enter 返回。進度自動儲存。</p>
+  </main>
+
+<script>
+/* ============================================================================
+ * 模組一：DATA（國小四年級 54 題分級題庫、9 種陸蟹圖鑑、6 大成就徽章）
+ * ============================================================================ */
+const DATA = {
+  // 每個難度等級各 18 題（共 54 題），依主題分組，方便對應螃蟹裝扮脈絡出題
+  QUESTIONS: {
+    1: [
+      // 主題 0：身體構造與基本分類（對應 No.01 原生巡邏蟹）
+      [
+        { id: '1_0_0', q: "兇狠圓軸蟹總共有幾隻腳（包含一對大螯）？", a: ["10 隻", "6 隻", "8 隻", "12 隻"], i: "螃蟹是十足目動物，有 1 對大螯加上 4 對步足，總共 10 隻腳喔！" },
+        { id: '1_0_1', q: "螃蟹的身體外面有什麼保護？", a: ["硬硬的甲殼", "柔軟的羽毛", "厚厚的毛皮", "滑滑的鱗片"], i: "螃蟹屬於甲殼類，身體外面包著硬殼，可以保護柔軟的身體。" },
+        { id: '1_0_2', q: "兇狠圓軸蟹的兩隻大螯，大小一樣嗎？", a: ["常常一大一小", "一定完全一樣", "其中一隻沒有螯", "有四隻同樣大"], i: "牠的兩隻螯大小常常不同，大螯可以用來夾取食物和保護自己。" },
+        { id: '1_0_3', q: "螃蟹屬於下列哪一類動物？", a: ["甲殼類", "魚類", "鳥類", "哺乳類"], i: "螃蟹和蝦子都是甲殼類，沒有脊椎骨，身體有堅硬的外殼。" },
+        { id: '1_0_4', q: "兇狠圓軸蟹的眼睛長在身體的哪裡？", a: ["可豎起的眼柄上", "背甲正中間", "大螯的尖端", "肚子最下面"], i: "螃蟹的眼睛長在眼柄上，可以豎起來看四周，不用時還能收進眼窩保護！" },
+        { id: '1_0_5', q: "兇狠圓軸蟹在陸地上走路時，最擅長怎麼移動？", a: ["橫向側走", "像袋鼠一樣跳", "倒立用大螯走", "像蛇一樣扭動"], i: "因為步足關節構造的關係，大多數螃蟹最擅長快速地橫向側走！" }
+      ],
+      // 主題 1：海岸防風林棲息環境（對應 No.02 落葉偽裝蟹）
+      [
+        { id: '1_1_0', q: "兇狠圓軸蟹平時最喜歡躲在哪裡休息？", a: ["海岸防風林的土洞裡", "深海珊瑚礁裡", "高山大樹樹梢上", "學校游泳池底"], i: "牠是台灣體型最大的陸蟹之一，平常住在離海不遠的樹林土洞中。" },
+        { id: '1_1_1', q: "兇狠圓軸蟹是住在哪裡的螃蟹？", a: ["海邊附近的陸地", "深海海底", "沙漠正中央", "高山山頂"], i: "牠是陸蟹，生活在離海不遠的海岸林、草叢和土堤附近。" },
+        { id: '1_1_2', q: "台灣海邊常見的防風林樹種是哪一種？", a: ["木麻黃", "檜木", "紅杉", "仙人掌"], i: "木麻黃耐風又耐鹽，常種在海邊當防風林，也能讓陸蟹遮蔭躲藏。" },
+        { id: '1_1_3', q: "兇狠圓軸蟹最常吃什麼食物？", a: ["落葉和果實", "活生生的大魚", "冰淇淋", "石頭和沙子"], i: "牠主要吃落葉、果實等植物，也會幫忙分解森林裡的落葉呢！" },
+        { id: '1_1_4', q: "兇狠圓軸蟹吃掉海岸林的落葉，對森林有什麼好處？", a: ["幫忙分解落葉變養分", "把森林樹葉吃光光", "讓樹林變得更乾燥", "沒有任何好處"], i: "陸蟹把落葉吃掉並排泄，能加速落葉分解，是海岸林裡的小清道夫！" },
+        { id: '1_1_5', q: "遇到危險時，兇狠圓軸蟹會做出什麼招牌動作？", a: ["高舉大螯嚇阻敵人", "噴出黑色墨汁", "捲成一顆圓球滾走", "發出像小狗的叫聲"], i: "牠其實很害羞，遇到天敵時會高舉強壯的大螯防衛自己！" }
+      ],
+      // 主題 2：挖洞與泥堤日常習性（對應 No.03 泥巴腳印蟹）
+      [
+        { id: '1_2_0', q: "兇狠圓軸蟹通常什麼時候出來覓食？", a: ["涼爽的夜晚", "正中午大太陽", "下大雪的時候", "每天上課時間"], i: "夜晚比較涼爽濕潤，天敵也比較少，所以牠多半在夜晚出來活動。" },
+        { id: '1_2_1', q: "兇狠圓軸蟹的洞穴通常是什麼樣子？", a: ["潮濕的泥土洞", "乾燥的水泥洞", "結冰的雪洞", "熱熱的岩漿洞"], i: "牠在潮濕的土裡挖洞，洞裡涼爽濕潤，能幫助牠保持身體濕潤。" },
+        { id: '1_2_2', q: "白天太陽很大時，兇狠圓軸蟹通常會怎麼做？", a: ["躲在土洞裡避暑", "在馬路上曬太陽", "游到深海去", "飛到樹上睡覺"], i: "躲在潮濕的洞裡，可以避免身體太熱、水分蒸發太快。" },
+        { id: '1_2_3', q: "兇狠圓軸蟹挖洞有什麼好處？", a: ["躲避高溫和天敵", "方便打籃球", "可以種蔬菜", "可以養金魚"], i: "洞裡涼爽又潮濕，能讓牠安心休息，也能躲開鳥類等天敵。" },
+        { id: '1_2_4', q: "魚塭旁的泥土堤岸為什麼常看得到兇狠圓軸蟹？", a: ["泥土鬆軟濕潤好挖洞", "牠喜歡吃魚塭飼料袋", "魚塭水裡有大鯨魚", "堤岸上有很多百貨公司"], i: "魚塭土堤泥土濕潤又靠近海岸林，非常適合兇狠圓軸蟹挖掘洞穴居住。" },
+        { id: '1_2_5', q: "在野外看見兇狠圓軸蟹時，哪一種觀察行為最正確？", a: ["保持距離靜靜觀察", "把牠抓回家當寵物養", "拿樹枝一直戳牠大螯", "用強光直射牠的眼睛"], i: "不打擾、不捕捉，保持距離靜靜觀察，才是小小生態觀察家的好榜樣！" }
+      ]
+    ],
+    2: [
+      // 主題 0：抱卵與降海釋幼（對應 No.04 抱卵蟹媽媽）
+      [
+        { id: '2_0_0', q: "抱卵的蟹媽媽為什麼要冒險橫越馬路往海邊走？", a: ["要把卵釋放到海水裡孵化", "去海邊曬太陽", "去海邊找貝殼當新家", "因為迷路了"], i: "陸蟹寶寶剛出生時必須在海水裡生活，所以蟹媽媽一定要到海邊「降海釋幼」。" },
+        { id: '2_0_1', q: "剛孵化的蟹寶寶，需要在哪裡生活？", a: ["海水裡", "乾燥的沙漠", "樹洞裡", "公園池塘的淡水"], i: "剛孵化的幼體像小小的浮游生物，要在海水中漂流長大。" },
+        { id: '2_0_2', q: "蟹媽媽到海邊釋放蟹寶寶，這個行為叫什麼？", a: ["降海釋幼", "冬眠", "脫皮", "結網"], i: "陸蟹媽媽要走到海邊把幼體釋放到海水裡，這叫做「降海釋幼」。" },
+        { id: '2_0_3', q: "抱卵的蟹媽媽，會把卵抱在身體的哪裡？", a: ["腹部", "背甲上面", "大螯裡面", "眼睛旁邊"], i: "蟹媽媽把卵抱在寬圓的腹部，等到卵發育成熟才到海邊釋放幼體。" },
+        { id: '2_0_4', q: "兇狠圓軸蟹媽媽一次抱卵，大約可以產下多少顆卵？", a: ["數萬顆到十幾萬顆", "只有 2 到 3 顆", "大約 10 顆", "超過一百億顆"], i: "一隻蟹媽媽一次能抱數萬顆卵，這樣才能提高寶寶在海裡順利長大的機會！" },
+        { id: '2_0_5', q: "抱卵蟹媽媽走到海邊浪花處時，會怎麼釋放卵寶寶？", a: ["打開腹部快速抖動身體", "潛入深海挖沙洞埋起來", "把卵黏在海鷗的腳上", "直接把整個背甲脫掉"], i: "蟹媽媽會站在海水拍打的岸邊快速抖動腹部，讓小幼體隨著浪花游進大海。" }
+      ],
+      // 主題 1：滿月大潮與夜行生理（對應 No.05 月光夜行蟹）
+      [
+        { id: '2_1_0', q: "兇狠圓軸蟹媽媽通常選在什麼時候集體出發去海邊？", a: ["夏秋季節的滿月夜晚", "中午大太陽的時候", "寒流下雪的時候", "每天早上上學時間"], i: "滿月夜晚潮水高、天氣涼爽且天敵較少，是蟹媽媽們最安全的出發時機。" },
+        { id: '2_1_1', q: "滿月前後的海水有什麼特色？", a: ["潮水漲得特別高", "海水突然變乾", "海水結成冰", "完全不會漲潮"], i: "滿月前後是「大潮」，潮水會漲得比平常更高，方便把幼體帶入大海。" },
+        { id: '2_1_2', q: "為什麼蟹媽媽喜歡在夜晚出發？", a: ["夜晚涼爽又濕潤", "夜晚太陽最大", "夜晚車子最多", "夜晚商店都開門"], i: "夜晚比較涼爽濕潤，不容易讓身體變乾，也比較不容易被鳥類發現。" },
+        { id: '2_1_3', q: "陸蟹的鰓需要保持怎麼樣才能呼吸？", a: ["濕潤", "乾燥", "結冰", "發燙"], i: "陸蟹雖然住在陸地上，鰓仍然需要保持濕潤才能順利交換空氣呼吸。" },
+        { id: '2_1_4', q: "下過大雨的夏秋夜晚，為什麼特別容易看到陸蟹出來？", a: ["地面濕潤且土洞積水", "牠們出來雨中唱歌", "雨水把食物都沖走了", "牠們喜歡淋雨洗澡"], i: "雨後空氣潮濕，陸蟹在外面活動不會乾燥，同時也會爬出積水的土洞透氣。" },
+        { id: '2_1_5', q: "夜間觀察陸蟹時，為什麼手電筒建議貼上紅色玻璃紙？", a: ["紅光較不刺激螃蟹眼睛", "紅光看起來比較喜氣", "紅光可以把螃蟹照變大", "紅光可以幫電池充電"], i: "夜行性動物對紅光較不敏感，貼上紅色玻璃紙能避免強白光驚嚇到蟹媽媽！" }
+      ],
+      // 主題 2：路殺危機與志工守護（對應 No.06 護蟹志工蟹）
+      [
+        { id: '2_2_0', q: "蟹媽媽過馬路時，最大的危險是什麼？", a: ["被車輛壓到（路殺）", "被雨水淋濕", "被風吹到天上", "被月亮曬傷"], i: "馬路上的汽機車很容易壓到慢慢爬的螃蟹，這叫做「路殺」。" },
+        { id: '2_2_1', q: "看到螃蟹在路上，駕駛人應該怎麼做？", a: ["減速慢行並禮讓", "加速通過", "用力按喇叭", "直接開過去"], i: "夜間行經海邊道路，減速慢行才能看清並避開過馬路的螃蟹。" },
+        { id: '2_2_2', q: "護蟹志工穿反光背心有什麼作用？", a: ["讓駕駛人看見並減速", "讓螃蟹變得更勇敢", "讓天氣變涼爽", "讓月亮變更亮"], i: "夜晚反光背心很明顯，能提醒駕駛人減速，保護志工和螃蟹的安全。" },
+        { id: '2_2_3', q: "在路上看到螃蟹，下列哪個做法最好？", a: ["不追趕，請大人或志工協助", "抓回家養", "追著牠跑", "大聲嚇牠"], i: "不要驚嚇或帶走野生螃蟹，可以請大人或護蟹志工協助牠安全過馬路。" },
+        { id: '2_2_4', q: "護蟹志工在滿月夜晚出動巡守時，通常會做哪項工作？", a: ["記錄數量並引導安全過馬路", "把所有螃蟹抓去賣掉", "在馬路上放煙火慶祝", "把防風林的樹全部砍掉"], i: "熱心的護蟹志工會記錄陸蟹種類與數量，並協助牠們避開車輛抵達海邊。" },
+        { id: '2_2_5', q: "下列哪一種行為會破壞兇狠圓軸蟹的棲息地？", a: ["在防風林裡亂丟垃圾", "種植原生防風林樹種", "設立護蟹告示牌提醒車輛", "定期清理海岸漂流垃圾"], i: "亂丟垃圾會污染土壤與水源，甚至讓螃蟹被塑膠網或瓶罐困住！" }
+      ]
+    ],
+    3: [
+      // 主題 0：生態廊道與棲地保育（對應 No.07 生態博士蟹）
+      [
+        { id: '3_0_0', q: "設置引導圍籬和生態廊道，主要是為了幫助陸蟹做什麼？", a: ["引導牠們走涵洞安全過馬路", "讓陸蟹玩捉迷藏", "幫陸蟹遮風避雨睡覺", "把陸蟹抓起來養"], i: "圍籬可以擋住螃蟹直接衝上馬路，引導牠們走馬路下方的涵洞安全到海邊！" },
+        { id: '3_0_1', q: "讓動物安全穿越馬路的地下通道，稱為什麼？", a: ["生態廊道", "遊樂廊道", "購物廊道", "停車廊道"], i: "生態廊道連接被馬路切開的棲地，讓動物不用冒險爬上柏油馬路。" },
+        { id: '3_0_2', q: "馬路把森林切成很多小塊，在生態學上稱為什麼問題？", a: ["棲地破碎化", "光合作用", "水土保持", "全球暖化"], i: "道路把動物原本完整的家園切成一塊一塊，就叫做「棲地破碎化」。" },
+        { id: '3_0_3', q: "如果海岸邊的水泥排水溝壁太光滑，保育人員會怎麼改善？", a: ["加裝粗糙斜坡或攀爬網", "把水溝全部用水泥填滿", "在水溝裡放滿冰塊", "把水溝蓋子全部焊死"], i: "加裝粗糙斜坡或麻繩網，能讓不小心掉進水溝的陸蟹順利爬回地面！" },
+        { id: '3_0_4', q: "台南台江國家公園與安南區海岸，是保護哪種陸蟹的重要基地？", a: ["兇狠圓軸蟹", "帝王蟹", "大閘蟹", "椰子蟹"], i: "台南安南區城西防風林與台江一帶，擁有台灣族群數量非常豐富的兇狠圓軸蟹！" },
+        { id: '3_0_5', q: "要保護陸蟹的家，哪個做法最好？", a: ["保留海岸林和自然土堤", "把樹全部砍光", "把土堤都鋪成水泥", "在洞口倒垃圾"], i: "保留海岸林和自然土堤，陸蟹才有地方挖洞、躲藏和找食物。" }
+      ],
+      // 主題 1：完整生命史與滿月週期（對應 No.08 滿月祭典蟹）
+      [
+        { id: '3_1_0', q: "剛孵化的小螃蟹在海裡長大變成「大眼幼體」後，會發生什麼事？", a: ["成群爬回陸地的海岸林", "永遠留在深海裡", "飛到天上變成海鷗", "鑽進沙子冬眠十年"], i: "小陸蟹在海裡長大後會集體「上岸」，回到海岸林尋找新的土洞定居。" },
+        { id: '3_1_1', q: "蟹媽媽釋放到海裡的蟹寶寶，一開始長什麼樣子？", a: ["隨海水漂流的溞狀幼體", "已經很大的螃蟹", "小蝌蚪", "毛毛蟲"], i: "剛孵化的是「溞狀幼體」，會隨海水漂流，經過多次脫殼才變成大眼幼體。" },
+        { id: '3_1_2', q: "為什麼蟹媽媽要在同一個滿月夜晚一起釋放大量幼體？", a: ["讓更多寶寶有機會躲過天敵", "比賽誰先到海邊", "想吸引遊客參觀", "沒有任何原因"], i: "海裡的魚會吃幼體，大家一起釋放，就有更多寶寶能順利長大上岸。" },
+        { id: '3_1_3', q: "兇狠圓軸蟹在成長過程中，為什麼需要定期「脫殼」？", a: ["因為堅硬外骨骼不會跟著長大", "因為舊殼顏色不好看", "為了把殼送給寄居蟹", "因為脫殼後會長出翅膀"], i: "外骨骼沒有彈性，所以螃蟹必須脫掉舊殼，趁新殼還沒變硬前把身體撐大！" },
+        { id: '3_1_4', q: "「外來種」是指什麼？", a: ["被帶到新環境的外地生物", "本來就住在當地的生物", "只出現在故事裡的動物", "已經絕種的動物"], i: "外來種可能搶走食物或傷害本地生物，所以不能隨意放生或丟棄寵物。" },
+        { id: '3_1_5', q: "除了車輛路殺之外，下列哪種情況也會威脅陸蟹生存？", a: ["遊蕩犬貓追捕與水泥溝渠", "海岸防風林落葉變多", "滿月夜晚潮水變高", "志工定期進行生態調查"], i: "遊蕩犬貓會咬傷陸蟹，而太光滑的水泥溝渠會讓牠們掉下去爬不上來。" }
+      ],
+      // 主題 2：友善環境與守護傳說（對應 No.09 傳說黃金甲蟹）
+      [
+        { id: '3_2_0', q: "下列哪一個是友善陸蟹的行動？", a: ["夜間行車減速慢行", "在海岸亂丟垃圾", "挖破陸蟹的洞", "在洞口蓋水泥"], i: "減速慢行、保護棲地、不亂丟垃圾，都是幫助陸蟹的好行動。" },
+        { id: '3_2_1', q: "國小四年級學生也能參與的「護蟹行動」是哪一項？", a: ["向家人分享知識並提醒減速", "半夜自己偷跑到海邊抓螃蟹", "把海岸林泥土挖回家種花", "在海邊施放高空煙火"], i: "把學到的生態知識告訴爸媽與朋友，一起支持護蟹行動，就是最棒的力量！" },
+        { id: '3_2_2', q: "台南沿海的魚塭土堤和防風林，對陸蟹有什麼幫助？", a: ["提供挖洞和躲藏的地方", "讓陸蟹可以滑雪", "讓陸蟹住進大樓", "沒有任何幫助"], i: "保留這些自然環境，陸蟹才有地方生活，我們也才看得到牠們。" },
+        { id: '3_2_3', q: "面對氣候變遷與海岸線退縮，保護海岸防風林有什麼幫助？", a: ["保留牠們遮蔭與挖洞的家園", "讓螃蟹爬到樹頂躲海嘯", "讓防風林變成遊樂園", "讓海水溫度變得更熱"], i: "健康的海岸防風林不僅能擋風沙，更是陸蟹家族世世代代賴以為生的家。" },
+        { id: '3_2_4', q: "看見野生動物時，哪個做法最好？", a: ["保持距離安靜欣賞", "把牠抓回家", "追著牠拍照", "餵牠吃零食"], i: "保持距離、不打擾也不餵食，才是尊重野生動物的觀察方式。" },
+        { id: '3_2_5', q: "「降海釋幼」這四個字，最準確的意思是什麼？", a: ["陸蟹媽媽從陸地到海邊釋放幼體", "海魚游到陸地上產卵", "螃蟹潛水到深海冬眠", "小螃蟹坐船去環遊世界"], i: "「降海」是指從陸地前往海洋，「釋幼」則是釋放剛孵化的蟹寶寶！" }
+      ]
+    ]
+  },
+
+  // 9 種兇狠圓軸蟹（含棲息地分區權重與專屬登場對話）
+  CRABS: [
+    {
+      id: 1, name: '原生巡邏蟹', star: 1, score: 100,
+      zoneWeights: { forest: 26, pond: 18, road: 14 },
+      intro: '「咔嗒！咔嗒！」精神抖擻的原生巡邏蟹揮舞著橙紅大螯向你打招呼！',
+      desc: '經典暗紫褐色背甲、橙紅色大螯，是台灣海岸防風林裡體型數一數二的大型陸蟹。'
+    },
+    {
+      id: 2, name: '落葉偽裝蟹', star: 1, score: 100,
+      zoneWeights: { forest: 30, pond: 10, road: 8 },
+      intro: '頭頂木麻黃枯葉的落葉偽裝蟹以為你沒發現牠，正躡手躡腳地橫走！',
+      desc: '頭頂著一片枯黃木麻黃葉子，最喜歡躲在防風林的落葉堆裡偽裝自己。'
+    },
+    {
+      id: 3, name: '泥巴腳印蟹', star: 1, score: 100,
+      zoneWeights: { forest: 10, pond: 32, road: 8 },
+      intro: '剛從魚塭泥巴土洞鑽出來的泥巴腳印蟹，六隻步足還沾著濕潤泥土！',
+      desc: '剛從魚塭土洞爬出來覓食，步足沾滿灰褐色泥巴，走過會留下可愛腳印。'
+    },
+    {
+      id: 4, name: '抱卵蟹媽媽', star: 2, score: 250,
+      zoneWeights: { forest: 12, pond: 14, road: 22 },
+      intro: '抱卵蟹媽媽正小心翼翼護著腹部的數萬顆卵寶寶，準備前往海邊！',
+      desc: '腹部抱著滿滿深褐色卵塊，趁著夏秋滿月夜晚冒險降海釋幼的偉大媽媽。'
+    },
+    {
+      id: 5, name: '月光夜行蟹', star: 2, score: 250,
+      zoneWeights: { forest: 14, pond: 14, road: 12 },
+      intro: '背甲映著銀白月光、頭戴小夜燈的月光夜行蟹悄悄從草叢探出頭！',
+      desc: '背甲映著銀白月光，頭上戴著小夜燈探險帽，喜歡在涼爽的滿月夜散步。'
+    },
+    {
+      id: 6, name: '護蟹志工蟹', star: 2, score: 250,
+      zoneWeights: { forest: 4, pond: 6, road: 24 },
+      intro: '穿著反光小背心的護蟹志工蟹正在馬路邊巡邏，提醒大家夜間減速慢行！',
+      desc: '穿著螢光黃反光小背心、背著迷你交通三角錐，守護同伴平安穿越馬路。'
+    },
+    {
+      id: 7, name: '生態博士蟹', star: 3, score: 500,
+      zoneWeights: { forest: 6, pond: 6, road: 14 },
+      intro: '推了推圓框眼鏡的生態博士蟹舉起放大鏡，似乎想考考你的保育知識！',
+      desc: '戴著圓框眼鏡、大螯夾著放大鏡與田野筆記本，對地下生態廊道瞭若指掌。'
+    },
+    {
+      id: 8, name: '滿月祭典蟹', star: 3, score: 500,
+      zoneWeights: { forest: 6, pond: 6, road: 8 },
+      intro: '頭戴金色滿月皇冠的滿月祭典蟹在月光下現身，象徵潮汐與生命的奇蹟！',
+      desc: '頭戴金色滿月皇冠、披著深藍星空小披風，只有在滿月大潮之夜才會現身。'
+    },
+    {
+      id: 9, name: '傳說黃金甲蟹', star: 3, score: 500,
+      zoneWeights: { forest: 5, pond: 5, road: 6 },
+      intro: '耀眼的星光粒子在夜空中閃爍——傳說中的黃金甲蟹竟然出現在你眼前！',
+      desc: '全身閃耀金色光芒、身邊飄浮著像素星光粒子，是守護整片海岸林的幸運象徵。'
+    }
+  ],
+
+  // 6 大生態觀察家徽章
+  BADGES: [
+    { id: 'first_shot', icon: '📸', name: '初次快門', desc: '成功拍到第 1 張陸蟹觀察照片' },
+    { id: 'perfect_5', icon: '🏅', name: '完美觀察家', desc: '單場觀察 5 題全部答對（100%）' },
+    { id: 'rare_hunter', icon: '🌟', name: '稀有邂逅', desc: '成功拍到任意 1 種 ★★★ 稀有陸蟹' },
+    { id: 'road_guardian', icon: '🦺', name: '護蟹小尖兵', desc: '成功拍到「抱卵蟹媽媽」或「護蟹志工蟹」' },
+    { id: 'score_2000', icon: '🌕', name: '滿月資深調查員', desc: '歷史最高分達到 2000 分以上' },
+    { id: 'dex_master', icon: '👑', name: '全圖鑑制霸', desc: '收集齊全全部 9 種兇狠圓軸蟹圖鑑' }
+  ]
+};
+
+/* ============================================================================
+ * 模組二：STORAGE（v2 存檔系統，支援自動遷移舊版 v1 存檔）
+ * ============================================================================ */
+const STORAGE = {
+  KEY_V2: 'crab-observer-v2',
+  KEY_V1: 'crab-observer-v1',
+
+  load(state) {
+    try {
+      const rawV2 = localStorage.getItem(this.KEY_V2);
+      if (rawV2) {
+        const s = JSON.parse(rawV2);
+        state.col = s.col || {};
+        state.bestRight = s.bestRight || {};
+        state.badges = s.badges || {};
+        state.wrongNotes = Array.isArray(s.wrongNotes) ? s.wrongNotes : [];
+        state.best = s.best || 0;
+        return;
+      }
+      // 向下相容遷移舊版 v1 存檔
+      const rawV1 = localStorage.getItem(this.KEY_V1);
+      if (rawV1) {
+        const old = JSON.parse(rawV1);
+        state.col = old.col || {};
+        state.best = old.best || 0;
+        Object.keys(state.col).forEach(id => {
+          if (state.col[id] > 0) state.bestRight[id] = 3;
+        });
+        this.save(state);
+      }
+    } catch (e) {
+      console.warn('讀取存檔異常', e);
+    }
+  },
+
+  save(state) {
+    try {
+      localStorage.setItem(this.KEY_V2, JSON.stringify({
+        col: state.col,
+        bestRight: state.bestRight,
+        badges: state.badges,
+        wrongNotes: state.wrongNotes,
+        best: state.best
+      }));
+    } catch (e) {
+      console.warn('寫入存檔異常', e);
+    }
+  },
+
+  clearAll() {
+    try {
+      localStorage.removeItem(this.KEY_V2);
+      localStorage.removeItem(this.KEY_V1);
+    } catch (e) {}
+  }
+};
+
+/* ============================================================================
+ * 模組三：主遊戲引擎（SPRITES & AUDIO + WORLD & BATTLE）
+ * ============================================================================ */
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const W = 320, H = 256, TS = 16, COLS = 20, ROWS = 16;
+
+  const rand = n => Math.floor(Math.random() * n);
+  const pick = a => a[rand(a.length)];
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = rand(i + 1);
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  const dist = (a, b, c, d) => Math.hypot(a - c, b - d);
+  function px(c, x, y, w, h, col) {
+    c.fillStyle = col;
+    c.fillRect(x, y, w, h);
+  }
+  function hash(x, y, k) {
+    let n = Math.imul(x + 1, 374761393) ^ Math.imul(y + 1, 668265263) ^ Math.imul(k + 1, 2147483647);
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    n ^= n >>> 16;
+    return ((n >>> 0) % 1000) / 1000;
+  }
+
+  // 全域遊戲狀態
+  const G = {
+    state: 'title',
+    modal: null,
+    score: 0,
+    best: 0,
+    col: {},        // { 1: 捕獲次數 }
+    bestRight: {},  // { 1: 最高答對題數 (0~5) }
+    badges: {},     // { badgeId: true }
+    wrongNotes: [], // [{ id, q, ans, info }]
+    recentQIds: [], // 近期已出過題目 ID（防短期重複）
+    sound: true,
+    refresh: 30,
+    crabs: [],
+    player: { x: 168, y: 196, dir: 'down', moving: false },
+    dirs: { up: false, down: false, left: false, right: false },
+    t: 0,
+    trans: 0,
+    battle: null
+  };
+
+  /* -------------------- 音效合成引擎 (Web Audio 8-bit) -------------------- */
+  let actx = null;
+  function ac() {
+    if (!G.sound) return null;
+    try {
+      if (!actx) {
+        const C = window.AudioContext || window.webkitAudioContext;
+        if (!C) return null;
+        actx = new C();
+      }
+      if (actx.state === 'suspended') actx.resume();
+      return actx;
+    } catch (e) {
+      return null;
+    }
+  }
+  function tone(f, d, type, v, delay, to) {
+    const a = ac();
+    if (!a) return;
+    const t = a.currentTime + (delay || 0);
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'square';
+    o.frequency.setValueAtTime(f, t);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+    g.gain.setValueAtTime(v || 0.05, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g);
+    g.connect(a.destination);
+    o.start(t);
+    o.stop(t + d + 0.03);
+  }
+  function hiss(d, v) {
+    const a = ac();
+    if (!a) return;
+    const n = Math.floor(a.sampleRate * d), b = a.createBuffer(1, n, a.sampleRate), ch = b.getChannelData(0);
+    for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const s = a.createBufferSource(), g = a.createGain();
+    s.buffer = b;
+    g.gain.value = v || 0.08;
+    s.connect(g);
+    g.connect(a.destination);
+    s.start();
+  }
+  const SFX = {
+    spawn() { tone(660, 0.08, 'triangle', 0.04); tone(880, 0.1, 'triangle', 0.04, 0.08); },
+    enc() { for (let i = 0; i < 6; i++) tone(300 + i * 70, 0.07, 'square', 0.05, i * 0.06); },
+    good() { tone(660, 0.1, 'square', 0.05); tone(990, 0.18, 'square', 0.05, 0.1); },
+    bad() { tone(220, 0.25, 'sawtooth', 0.05, 0, 110); },
+    tick() { tone(900, 0.04, 'square', 0.03); },
+    scope() { tone(500, 0.08, 'triangle', 0.05); tone(750, 0.1, 'triangle', 0.05, 0.08); },
+    shutter() { hiss(0.12, 0.12); tone(1800, 0.05, 'square', 0.04); },
+    win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.16, 'square', 0.05, i * 0.12)); },
+    badge() { [659, 880, 1175, 1568].forEach((f, i) => tone(f, 0.14, 'triangle', 0.06, i * 0.09)); },
+    fail() { [392, 330, 262].forEach((f, i) => tone(f, 0.2, 'triangle', 0.05, i * 0.16)); },
+    click() { tone(700, 0.05, 'square', 0.03); }
+  };
+
+  /* -------------------- 陸蟹與生態分區出題邏輯 -------------------- */
+  const CRABS = DATA.CRABS;
+  const RARITY = { 1: '常見', 2: '少見', 3: '稀有' };
+  const ZONE_INFO = {
+    forest: { label: '🌲 海岸防風林', cls: '' },
+    pond: { label: '💧 魚塭泥堤區', cls: 'zone-pond' },
+    road: { label: '🛣️ 護蟹馬路邊', cls: 'zone-road' }
+  };
+  const stars = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+
+  // 依據所在生態分區權重抽取螃蟹
+  function rollCrabByZone(zone) {
+    const z = ZONE_INFO[zone] ? zone : 'forest';
+    const total = CRABS.reduce((acc, c) => acc + (c.zoneWeights[z] || 10), 0);
+    let r = Math.random() * total;
+    for (const c of CRABS) {
+      const w = c.zoneWeights[z] || 10;
+      if (r < w) return c.id;
+      r -= w;
+    }
+    return 1;
+  }
+
+  // 防重複抽題 + 優先結合該隻螃蟹裝扮對應的主題脈絡
+  function pickQuestions(crabId) {
+    const tier = Math.ceil(crabId / 3);
+    const themeIdx = (crabId - 1) % 3;
+    const pool = DATA.QUESTIONS[tier];
+
+    const filterFresh = arr => {
+      const fresh = arr.filter(q => !G.recentQIds.includes(q.id));
+      return fresh.length >= 2 ? fresh : arr;
+    };
+
+    const ownPool = shuffle(filterFresh(pool[themeIdx]).slice());
+    const otherRaw = pool.filter((_, i) => i !== themeIdx).reduce((a, b) => a.concat(b), []);
+    const otherPool = shuffle(filterFresh(otherRaw).slice());
+
+    // 優先抽 3 題對應裝扮主題 + 2 題同星級綜合題
+    const picked = [];
+    while (picked.length < 3 && ownPool.length) picked.push(ownPool.shift());
+    while (picked.length < 5 && otherPool.length) picked.push(otherPool.shift());
+    while (picked.length < 5 && ownPool.length) picked.push(ownPool.shift());
+
+    const finalQs = shuffle(picked);
+    // 記錄進近期已出題佇列（最多保留最近 20 題）
+    finalQs.forEach(q => {
+      G.recentQIds.push(q.id);
+      if (G.recentQIds.length > 20) G.recentQIds.shift();
+    });
+    return finalQs;
+  }
+
+  /* -------------------- 像素精靈圖繪製引擎 -------------------- */
+  const HALF = [
+    "........", "........", "........",
+    ".cc.....",
+    "cccc.ee.",
+    "cccc.pp.",
+    ".cc.oooo",
+    "l.obbbbb",
+    "lobbhhbb",
+    "lobbbbbb",
+    "l.obbbbb",
+    "..lobbbb",
+    "..l.oooo",
+    "........"
+  ];
+  const PAL = { o: '#2a1a2e', e: '#ffffff', p: '#1a1a2a' };
+  const LOOK = {
+    1: { b: '#6b3f5e', h: '#8a5a7e', c: '#e8622c', l: '#4f2e45', acc: [] },
+    2: { b: '#6b3f5e', h: '#8a5a7e', c: '#e8622c', l: '#4f2e45', acc: [[7, 1, 2, 1, '#d9a63a'], [6, 2, 4, 1, '#d9a63a'], [7, 2, 2, 1, '#8a5a1c'], [7, 3, 2, 1, '#d9a63a']] },
+    3: { b: '#7b6a5a', h: '#94836f', c: '#e8622c', l: '#6b4f33', acc: [[0, 8, 1, 2, '#6b4f33'], [15, 8, 1, 2, '#6b4f33'], [2, 11, 1, 2, '#6b4f33'], [13, 11, 1, 2, '#6b4f33'], [5, 10, 2, 1, '#6b4f33'], [9, 8, 1, 1, '#6b4f33'], [10, 10, 1, 1, '#6b4f33']] },
+    4: { b: '#6b3f5e', h: '#8a5a7e', c: '#e8622c', l: '#4f2e45', acc: [[5, 12, 6, 2, '#5a3a26'], [6, 12, 1, 1, '#7d5538'], [8, 12, 1, 1, '#7d5538'], [9, 13, 1, 1, '#7d5538']] },
+    5: { b: '#aebbd8', h: '#eef2ff', c: '#8fa0c8', l: '#8190b4', acc: [[5, 3, 6, 1, '#2c4a8a'], [6, 2, 4, 1, '#2c4a8a'], [7, 1, 2, 2, '#ffe36e']] },
+    6: { b: '#6b3f5e', h: '#8a5a7e', c: '#e8622c', l: '#4f2e45', acc: [[5, 8, 6, 3, '#e6f23a'], [5, 9, 6, 1, '#ffffff'], [7, 0, 2, 1, '#ff7a1a'], [7, 1, 2, 1, '#ffffff'], [6, 2, 4, 1, '#ff7a1a'], [6, 3, 4, 1, '#ff7a1a']] },
+    7: { b: '#4f6b5e', h: '#6a8a7a', c: '#e8622c', l: '#3a5247', acc: [[4, 3, 4, 1, '#3a2a1a'], [4, 6, 4, 1, '#3a2a1a'], [4, 4, 1, 2, '#3a2a1a'], [7, 4, 1, 2, '#3a2a1a'], [8, 3, 4, 1, '#3a2a1a'], [8, 6, 4, 1, '#3a2a1a'], [8, 4, 1, 2, '#3a2a1a'], [11, 4, 1, 2, '#3a2a1a'], [0, 0, 3, 1, '#9ad7ff'], [0, 1, 1, 1, '#9ad7ff'], [2, 1, 1, 1, '#9ad7ff'], [0, 2, 3, 1, '#9ad7ff'], [1, 1, 1, 1, '#dff4ff'], [3, 3, 1, 1, '#7a5a3a'], [13, 0, 3, 3, '#f5f0d8'], [13, 0, 1, 3, '#2f7a4a'], [14, 1, 1, 1, '#888888']] },
+    8: { b: '#5b4a8a', h: '#7a68b0', c: '#e8622c', l: '#413468', acc: [[5, 3, 6, 1, '#ffd23a'], [5, 2, 1, 1, '#ffd23a'], [7, 2, 2, 1, '#ffd23a'], [10, 2, 1, 1, '#ffd23a'], [7, 3, 2, 1, '#e8564a'], [4, 9, 8, 3, '#1d3f8b'], [6, 10, 1, 1, '#ffffff'], [9, 11, 1, 1, '#ffffff'], [10, 9, 1, 1, '#ffe36e']] },
+    9: { b: '#f2c230', h: '#fff3a8', c: '#ffd966', l: '#d9a017', o: '#8a5a00', acc: [] }
+  };
+
+  const spriteCache = {};
+  function crabSprite(id, sil, fr) {
+    const key = id + (sil ? 's' : 'c') + fr;
+    if (spriteCache[key]) return spriteCache[key];
+    const cn = document.createElement('canvas');
+    cn.width = 16;
+    cn.height = 14;
+    const c = cn.getContext('2d'), L = LOOK[id];
+    const col = ch => sil ? (ch === 'o' ? '#26265a' : '#0b0a1e') : (ch === 'o' ? (L.o || PAL.o) : ch === 'e' ? PAL.e : ch === 'p' ? PAL.p : L[ch]);
+    for (let r = 0; r < 14; r++) {
+      for (let x = 0; x < 16; x++) {
+        const ch = HALF[r][x < 8 ? x : 15 - x];
+        if (ch === '.') continue;
+        px(c, x, (ch === 'c' && fr === 1) ? r - 1 : r, 1, 1, col(ch));
+      }
+    }
+    if (!sil) for (const a of L.acc) px(c, a[0], a[1], a[2], a[3], a[4]);
+    return spriteCache[key] = cn;
+  }
+
+  function sparkles(c, x, y, s, t) {
+    const pts = [[1, 2], [14, 3], [0, 9], [15, 8], [8, 0], [4, 13], [12, 13]];
+    pts.forEach((p, i) => {
+      const v = Math.sin(t * 4 + i * 1.7);
+      if (v < 0.1) return;
+      const X = x + p[0] * s, Y = y + p[1] * s;
+      c.fillStyle = '#fffbd0';
+      c.fillRect(X, Y, s, s);
+      if (v > 0.7) {
+        c.fillStyle = '#ffd23a';
+        c.fillRect(X - s, Y, s, s);
+        c.fillRect(X + s, Y, s, s);
+        c.fillRect(X, Y - s, s, s);
+        c.fillRect(X, Y + s, s, s);
+      }
+    });
+  }
+
+  // 主角四向像素精靈圖（正面、背面、側面 + 雙腳跨步動畫）
+  const PP = { h: '#f2c230', k: '#3b2a20', s: '#f0c8a0', o: '#2a1a2e', j: '#3c8f6e', p: '#2d3a6b', b: '#4a3020', r: '#c84b3a', c: '#2b3248' };
+  const pCache = {};
+  function playerSprite(dir, step) {
+    const key = `${dir}_${step}`;
+    if (pCache[key]) return pCache[key];
+    const cn = document.createElement('canvas');
+    cn.width = 12;
+    cn.height = 14;
+    const c = cn.getContext('2d');
+
+    if (dir === 'up') {
+      // 背面（向上走：可見探險背包與帽沿）
+      const rows = ["..hhhh", ".hhhhh", "hhhhhh", ".kkkkk", ".kkkkk", ".kkkkk", ".jjjjj", "sjrrrr", "sjrrrr", ".jrrrr"];
+      for (let r = 0; r < 10; r++) {
+        for (let x = 0; x < 12; x++) {
+          const ch = rows[r][x < 6 ? x : 11 - x];
+          if (ch !== '.') px(c, x, r, 1, 1, PP[ch]);
+        }
+      }
+    } else if (dir === 'down' || dir === 'battle') {
+      // 正面（向下走：漁夫帽、雙眼、胸前小相機）
+      const rows = ["..hhhh", ".hhhhh", "hhhhhh", ".kssss", ".ksoss", ".kssss", ".jjjjj", "sjjccj", "sjjccj", ".jjjjj"];
+      for (let r = 0; r < 10; r++) {
+        for (let x = 0; x < 12; x++) {
+          const ch = rows[r][x < 6 ? x : 11 - x];
+          if (ch !== '.') px(c, x, r, 1, 1, PP[ch]);
+        }
+      }
+    } else {
+      // 側面（left / right）
+      const isRight = dir === 'right';
+      const drawX = x => isRight ? x : 11 - x;
+      // 帽子與頭
+      for (let x = 2; x <= 9; x++) px(c, drawX(x), 0, 1, 1, PP.h);
+      for (let x = 1; x <= 10; x++) px(c, drawX(x), 1, 1, 2, PP.h);
+      for (let x = 3; x <= 8; x++) px(c, drawX(x), 3, 1, 3, PP.s);
+      px(c, drawX(3), 3, 2, 3, PP.k); // 後腦頭髮
+      px(c, drawX(7), 4, 1, 1, PP.o); // 側面眼睛
+      // 背包與身體
+      px(c, drawX(2), 6, 2, 4, PP.r);
+      px(c, drawX(4), 6, 5, 4, PP.j);
+    }
+
+    // 雙腳左右交替跨步動畫 (step = 0 站立, 1 左腳前, 2 右腳前)
+    if (step === 1) {
+      px(c, 3, 10, 3, 3, PP.p); px(c, 3, 12, 3, 1, PP.b);
+      px(c, 7, 10, 2, 2, PP.p); px(c, 7, 12, 2, 1, PP.b);
+    } else if (step === 2) {
+      px(c, 3, 10, 2, 2, PP.p); px(c, 3, 12, 2, 1, PP.b);
+      px(c, 6, 10, 3, 3, PP.p); px(c, 6, 12, 3, 1, PP.b);
+    } else {
+      px(c, 3, 10, 2, 3, PP.p); px(c, 3, 13, 2, 1, PP.b);
+      px(c, 7, 10, 2, 3, PP.p); px(c, 7, 13, 2, 1, PP.b);
+    }
+
+    return pCache[key] = cn;
+  }
+
+  /* -------------------- 棲息地地圖與生態廊道 -------------------- */
+  const MAP = [
+    "TTTTTTTTTTTTTTTTTTTT",
+    "T..B....TT....B...TT",
+    "T..TT..B.....TT...TT",
+    "T.......BB.......B.T",
+    "T..B..WWWW...WWW...T",
+    "T.....WWWW...WWW.B.T",
+    "T..T..bbbbbbbbb....T",
+    "T.....bbbbbbbbb..B.T",
+    "TB.................T",
+    "T..TT.........B...TT",
+    "T...B.....TT......BT",
+    "T.....B.........B..T",
+    "........CC..........",
+    "RRRRRRRRCCRRRRRRRRRR",
+    "FFFFFFFSCCFFFFFFSFFF",
+    "~~~~~~~~~~~~~~~~~~~~"
+  ];
+  // 'C' 為地下生態廊道涵洞區域，玩家與螃蟹皆可通行
+  const SOLID = new Set(['T', 'B', 'W', 'F', 'S', '~']);
+  const mapCv = document.createElement('canvas');
+  mapCv.width = W;
+  mapCv.height = H;
+  const WATER = [];
+
+  function speck(c, x, y, tx, ty, base, dark, light, n) {
+    px(c, x, y, 16, 16, base);
+    for (let i = 0; i < n; i++) {
+      const a = Math.floor(hash(tx, ty, i) * 15), b = Math.floor(hash(tx, ty, i + 40) * 15);
+      px(c, x + a, y + b, (i % 3 === 0) ? 2 : 1, 1, (i % 2) ? dark : light);
+    }
+  }
+
+  function drawTile(c, ch, tx, ty) {
+    const x = tx * 16, y = ty * 16;
+    if (ch === 'T' || ch === 'B' || ch === '.') {
+      speck(c, x, y, tx, ty, '#3a6b50', '#2f5a43', '#4b8562', 10);
+      if (ch === '.' && hash(tx, ty, 99) > 0.88) {
+        px(c, x + 3 + Math.floor(hash(tx, ty, 5) * 9), y + 3 + Math.floor(hash(tx, ty, 6) * 9), 1, 1, '#e9d3f2');
+      }
+    } else if (ch === 'b') {
+      speck(c, x, y, tx, ty, '#8d6c49', '#765839', '#a58260', 12);
+    } else if (ch === 'R') {
+      speck(c, x, y, tx, ty, '#3b3b4d', '#32323f', '#4a4a5e', 10);
+      if (tx % 2 === 0) px(c, x + 2, y + 7, 12, 2, '#e8c547');
+    } else if (ch === 'C') {
+      // 地下生態廊道／涵洞安全通道
+      if (ty === 13) {
+        speck(c, x, y, tx, ty, '#3b3b4d', '#32323f', '#4a4a5e', 8);
+        px(c, x + 1, y + 1, 14, 14, 'rgba(134, 239, 172, 0.18)');
+        px(c, x + 2, y + 7, 12, 2, '#86efac');
+      } else {
+        speck(c, x, y, tx, ty, '#5b6475', '#444b59', '#7c879c', 8);
+        // 涵洞拱門與反光導引標示
+        px(c, x + 2, y + 2, 12, 12, '#1e2433');
+        px(c, x + 4, y + 4, 8, 10, '#0f131c');
+        px(c, x + 1, y + 1, 2, 2, '#ff9a2a');
+        px(c, x + 13, y + 1, 2, 2, '#ff9a2a');
+      }
+    } else if (ch === 'W') {
+      speck(c, x, y, tx, ty, '#2a4f86', '#244677', '#3a64a0', 6);
+    } else if (ch === '~') {
+      speck(c, x, y, tx, ty, '#1f4577', '#1a3a66', '#2e5c99', 8);
+    } else if (ch === 'F' || ch === 'S') {
+      speck(c, x, y, tx, ty, '#a99a6c', '#938558', '#bfb180', 8);
+      for (const i of [1, 5, 9, 13]) {
+        px(c, x + i, y + 3, 2, 11, '#cfd0dc');
+        px(c, x + i, y + 2, 2, 1, '#ff9a2a');
+      }
+      px(c, x, y + 5, 16, 1, '#e8e8f0');
+      px(c, x, y + 10, 16, 1, '#e8e8f0');
+      if (ch === 'S') {
+        px(c, x + 7, y + 8, 2, 7, '#8a8a96');
+        px(c, x + 2, y, 12, 9, '#1b1638');
+        px(c, x + 3, y + 1, 10, 7, '#f2c230');
+        px(c, x + 6, y + 4, 4, 2, '#1b1638');
+        px(c, x + 5, y + 3, 1, 1, '#1b1638');
+        px(c, x + 10, y + 3, 1, 1, '#1b1638');
+        px(c, x + 5, y + 6, 1, 1, '#1b1638');
+        px(c, x + 10, y + 6, 1, 1, '#1b1638');
+      }
+    }
+
+    if (ch === 'T') {
+      const g = ['#1d5035', '#255f3e', '#2f7a4e'];
+      px(c, x + 7, y + 9, 2, 7, '#5a3b24');
+      px(c, x + 2, y + 1, 12, 3, g[1]);
+      px(c, x + 1, y + 3, 14, 5, g[0]);
+      for (let i = 0; i < 14; i++) {
+        const h = 3 + Math.floor(hash(tx, ty, i + 7) * 4);
+        px(c, x + 1 + i, y + 7, 1, h, g[i % 3]);
+      }
+      px(c, x + 4, y + 1, 3, 1, g[2]);
+      px(c, x + 9, y + 2, 3, 1, g[2]);
+    }
+    if (ch === 'B') {
+      const cx = x + 8, cy = y + 9;
+      for (let k = 0; k < 8; k++) {
+        const a = k * Math.PI / 4 + 0.2, len = 5 + (k % 2) * 2;
+        for (let s = 1; s <= len; s++) {
+          const bx = cx + Math.round(Math.cos(a) * s), by = cy + Math.round(Math.sin(a) * s * 0.8);
+          if (by < y || by > y + 15 || bx < x || bx > x + 15) continue;
+          px(c, bx, by, 1, 1, s === len ? '#8fdc78' : '#2f8a4a');
+        }
+      }
+      px(c, cx - 1, cy - 1, 3, 2, '#d9672a');
+    }
+  }
+
+  (function () {
+    const c = mapCv.getContext('2d');
+    for (let ty = 0; ty < ROWS; ty++) {
+      for (let tx = 0; tx < COLS; tx++) {
+        drawTile(c, MAP[ty][tx], tx, ty);
+        if (MAP[ty][tx] === 'W') WATER.push([tx, ty]);
+      }
+    }
+  })();
+
+  // 判斷座標屬於哪一個生態分區
+  function getZoneAt(x, y) {
+    const tx = Math.max(0, Math.min(COLS - 1, Math.floor(x / TS)));
+    const ty = Math.max(0, Math.min(ROWS - 1, Math.floor(y / TS)));
+    const ch = MAP[ty][tx];
+    if (ch === 'R' || ch === 'C' || ty >= 12) return 'road';
+    if (ch === 'b' || (ty >= 3 && ty <= 8 && tx >= 5 && tx <= 17)) return 'pond';
+    return 'forest';
+  }
+
+  const SPAWN = [];
+  (function () {
+    const seen = new Set(['10,12']), q = [[10, 12]];
+    while (q.length) {
+      const p = q.shift();
+      for (const d of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = p[0] + d[0], ny = p[1] + d[1];
+        if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
+        const k = nx + ',' + ny;
+        if (seen.has(k) || SOLID.has(MAP[ny][nx])) continue;
+        seen.add(k);
+        q.push([nx, ny]);
+      }
+    }
+    seen.forEach(k => {
+      const p = k.split(',').map(Number);
+      if ('.bRC'.indexOf(MAP[p[1]][p[0]]) >= 0 && p[0] > 0 && p[0] < COLS - 1 && p[1] > 0) SPAWN.push(p);
+    });
+  })();
+
+  /* -------------------- 畫布與 HUD 更新 -------------------- */
+  const cv = $('#world'), ctx = cv.getContext('2d');
+  let scale = 1;
+  function fit() {
+    const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    scale = Math.max(1, Math.floor(r.width * dpr / W));
+    cv.width = W * scale;
+    cv.height = H * scale;
+  }
+  const darkCv = document.createElement('canvas');
+  darkCv.width = W;
+  darkCv.height = H;
+  const dctx = darkCv.getContext('2d');
+
+  const colCount = () => CRABS.filter(c => G.col[c.id] > 0).length;
+  const badgeCount = () => DATA.BADGES.filter(b => G.badges[b.id]).length;
+
+  const toastEl = $('#toast');
+  let toastT = 0;
+  function toast(msg, ms, isAch) {
+    toastEl.textContent = msg;
+    toastEl.className = 'toast' + (isAch ? ' ach' : '');
+    toastEl.hidden = false;
+    toastT = (ms || 2200) / 1000;
+  }
+
+  function updateHUD() {
+    $('#hCol').textContent = colCount() + '/9';
+    $('#hBdg').textContent = badgeCount() + '/6';
+    $('#hNoteCnt').textContent = String(G.wrongNotes.length);
+    $('#hScore').textContent = String(G.score).padStart(4, '0');
+    $('#hTimer').textContent = '00:' + String(Math.max(0, Math.ceil(G.refresh))).padStart(2, '0');
+
+    const z = getZoneAt(G.player.x, G.player.y - 4);
+    $('#hZone').textContent = ZONE_INFO[z].label;
+  }
+
+  /* -------------------- 探索地圖邏輯 -------------------- */
+  function hit(x, y) {
+    const pts = [[x - 4, y - 6], [x + 3, y - 6], [x - 4, y], [x + 3, y]];
+    for (const p of pts) {
+      const tx = Math.floor(p[0] / TS), ty = Math.floor(p[1] / TS);
+      if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) return true;
+      if (SOLID.has(MAP[ty][tx])) return true;
+    }
+    return false;
+  }
+
+  function spawnCrabs(quiet) {
+    const target = 3 + rand(2);
+    let n = G.crabs.length, tries = 0, added = 0;
+    while (n < target && tries < 300) {
+      tries++;
+      const tl = pick(SPAWN), x = tl[0] * 16 + 8, y = tl[1] * 16 + 8;
+      if (dist(x, y, G.player.x, G.player.y - 6) < 62) continue;
+      if (G.crabs.some(c => dist(c.x, c.y, x, y) < 28)) continue;
+      G.crabs.push({
+        x: x,
+        y: y,
+        zone: getZoneAt(x, y),
+        ph: Math.random() * 6.28,
+        born: G.t
+      });
+      n++;
+      added++;
+    }
+    if (added && !quiet) {
+      SFX.spawn();
+      toast('草叢裡出現了新的動靜…', 1800);
+    }
+  }
+
+  function updateWorld(dt) {
+    const p = G.player, d = G.dirs;
+    let dx = (d.right ? 1 : 0) - (d.left ? 1 : 0);
+    let dy = (d.down ? 1 : 0) - (d.up ? 1 : 0);
+    p.moving = !!(dx || dy);
+
+    if (p.moving) {
+      if (Math.abs(dx) >= Math.abs(dy)) {
+        p.dir = dx > 0 ? 'right' : 'left';
+      } else {
+        p.dir = dy > 0 ? 'down' : 'up';
+      }
+      const l = Math.hypot(dx, dy);
+      dx = dx / l * 74 * dt;
+      dy = dy / l * 74 * dt;
+      if (!hit(p.x + dx, p.y)) p.x += dx;
+      if (!hit(p.x, p.y + dy)) p.y += dy;
+    }
+
+    G.refresh -= dt;
+    if (G.refresh <= 0) {
+      G.refresh += 30;
+      spawnCrabs();
+    }
+
+    for (const c of G.crabs) {
+      // 新刷新後 0.8 秒為安全緩衝期，避免剛冒出就貼臉突襲
+      if (G.t - c.born < 0.8) continue;
+      if (dist(c.x, c.y, p.x, p.y - 6) < 11) {
+        beginEncounter(c);
+        break;
+      }
+    }
+  }
+
+  function beginEncounter(c) {
+    G.state = 'trans';
+    G.trans = 0;
+    G.enc = c;
+    G.dirs.up = G.dirs.down = G.dirs.left = G.dirs.right = false;
+    $('#dpad').setAttribute('data-off', '');
+    SFX.enc();
+  }
+
+  /* -------------------- 探索地圖畫面渲染 -------------------- */
+  function renderWorld() {
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(mapCv, 0, 0);
+    const t = G.t;
+
+    // 魚塭水波動畫
+    for (const w of WATER) {
+      const ox = Math.floor((t * 6 + w[1] * 5 + w[0] * 3) % 12);
+      px(ctx, w[0] * 16 + ox % 12, w[1] * 16 + 5, 4, 1, 'rgba(190,215,255,.35)');
+      px(ctx, w[0] * 16 + (ox + 6) % 12, w[1] * 16 + 11, 3, 1, 'rgba(190,215,255,.25)');
+    }
+
+    const p = G.player;
+    const items = G.crabs.map(c => ({ y: c.y, c: c })).concat([{ y: p.y, p: true }]);
+    items.sort((a, b) => a.y - b.y);
+
+    for (const it of items) {
+      if (it.p) {
+        const step = p.moving ? (Math.floor(t * 9) % 2 + 1) : 0;
+        const bob = p.moving ? (Math.floor(t * 9) % 2) : 0;
+        px(ctx, p.x - 5, p.y - 1, 10, 2, 'rgba(0,0,0,.35)');
+        ctx.drawImage(playerSprite(p.dir, step), Math.round(p.x - 6), Math.round(p.y - 14 - bob));
+
+        // 隨四向朝向繪製手電筒位置
+        if (p.dir === 'right') {
+          px(ctx, Math.round(p.x + 5), Math.round(p.y - 8 - bob), 2, 3, '#cfd6e8');
+          px(ctx, Math.round(p.x + 7), Math.round(p.y - 8 - bob), 1, 3, '#fff5b0');
+        } else if (p.dir === 'left') {
+          px(ctx, Math.round(p.x - 7), Math.round(p.y - 8 - bob), 2, 3, '#cfd6e8');
+          px(ctx, Math.round(p.x - 8), Math.round(p.y - 8 - bob), 1, 3, '#fff5b0');
+        } else if (p.dir === 'down') {
+          px(ctx, Math.round(p.x + 5), Math.round(p.y - 7 - bob), 2, 2, '#fff5b0');
+        }
+      } else {
+        const c = it.c, bob = Math.round(Math.sin(t * 5 + c.ph));
+        const age = t - c.born;
+        // 剛冒出 0.8 秒內閃爍提示
+        if (age >= 0.8 || Math.floor(age * 16) % 2 === 0) {
+          for (const o of [-9, -6, 6, 9]) {
+            px(ctx, Math.round(c.x + o + Math.sin(t * 8 + o + c.ph) * 1.2), c.y + 3, 1, 4, '#56956b');
+          }
+          ctx.drawImage(crabSprite(1, true, Math.floor(t * 2 + c.ph) % 2), Math.round(c.x - 8), Math.round(c.y - 7 + bob));
+        }
+        if (age < 0.8) {
+          const r = 4 + age * 20;
+          ctx.strokeStyle = 'rgba(255,240,170,' + (1 - age / 0.8).toFixed(2) + ')';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(Math.round(c.x - r), Math.round(c.y - r * 0.7), Math.round(r * 2), Math.round(r * 1.4));
+        }
+      }
+    }
+
+    // 夜間暗角濾鏡 + 四向手電筒暖黃光束
+    const dirVec = { right: [10, -7], left: [-10, -7], down: [0, 4], up: [0, -16] }[p.dir] || [0, -6];
+    const lx = p.x + dirVec[0], ly = p.y + dirVec[1];
+
+    dctx.globalCompositeOperation = 'source-over';
+    dctx.clearRect(0, 0, W, H);
+    dctx.fillStyle = 'rgba(14,12,56,0.68)';
+    dctx.fillRect(0, 0, W, H);
+    dctx.globalCompositeOperation = 'destination-out';
+
+    // 角色自身微光圈
+    const pGlow = dctx.createRadialGradient(p.x, p.y - 6, 4, p.x, p.y - 6, 30);
+    pGlow.addColorStop(0, 'rgba(0,0,0,0.95)');
+    pGlow.addColorStop(1, 'rgba(0,0,0,0)');
+    dctx.fillStyle = pGlow;
+    dctx.fillRect(0, 0, W, H);
+
+    // 手電筒前方主光圈
+    const g = dctx.createRadialGradient(lx, ly, 8, lx, ly, 66);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(0.6, 'rgba(0,0,0,.85)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    dctx.fillStyle = g;
+    dctx.fillRect(0, 0, W, H);
+    ctx.drawImage(darkCv, 0, 0);
+
+    const wg = ctx.createRadialGradient(lx, ly, 6, lx, ly, 60);
+    wg.addColorStop(0, 'rgba(255,205,120,.22)');
+    wg.addColorStop(1, 'rgba(255,205,120,0)');
+    ctx.fillStyle = wg;
+    ctx.fillRect(0, 0, W, H);
+
+    // 神秘螃蟹發光雙眼
+    for (const c of G.crabs) {
+      const bob = Math.round(Math.sin(t * 5 + c.ph)), ex = Math.round(c.x - 8), ey = Math.round(c.y - 7 + bob) + 4;
+      const gl = ctx.createRadialGradient(c.x, ey + 1, 1, c.x, ey + 1, 13);
+      gl.addColorStop(0, 'rgba(255,230,110,.35)');
+      gl.addColorStop(1, 'rgba(255,230,110,0)');
+      ctx.fillStyle = gl;
+      ctx.fillRect(c.x - 14, ey - 12, 28, 26);
+      const blink = (Math.floor(t * 1.3 + c.ph) % 5 === 0) ? 0 : 2;
+      if (blink) {
+        px(ctx, ex + 5, ey, 2, 2, '#ffe36e');
+        px(ctx, ex + 9, ey, 2, 2, '#ffe36e');
+      }
+    }
+
+    // 滿月與月暈
+    const mg = ctx.createRadialGradient(160, 12, 2, 160, 12, 26);
+    mg.addColorStop(0, 'rgba(244,239,200,.45)');
+    mg.addColorStop(1, 'rgba(244,239,200,0)');
+    ctx.fillStyle = mg;
+    ctx.fillRect(130, 0, 60, 40);
+    for (let r = -5; r <= 5; r++) {
+      const w = Math.floor(Math.sqrt(36 - r * r));
+      px(ctx, 160 - w, 12 + r, w * 2, 1, '#f4efc8');
+    }
+    px(ctx, 158, 10, 2, 2, '#d8d2a0');
+    px(ctx, 162, 14, 1, 1, '#d8d2a0');
+
+    // 寶可夢黑白百葉窗遇敵轉場
+    if (G.state === 'trans') {
+      const tt = G.trans;
+      if (tt < 0.3) {
+        ctx.fillStyle = (Math.floor(tt / 0.075) % 2) ? 'rgba(255,255,255,.9)' : 'rgba(0,0,0,.65)';
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        const pr = Math.min(1, (tt - 0.3) / 0.55), n = 16, hh = H / n;
+        ctx.fillStyle = '#000';
+        for (let i = 0; i < n; i++) {
+          const w = Math.ceil(pr * W);
+          ctx.fillRect(i % 2 ? W - w : 0, Math.floor(i * hh), w, Math.ceil(hh));
+        }
+      }
+    }
+  }
+
+  /* -------------------- 鍵盤與虛擬十字鍵控制 -------------------- */
+  const KM = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+
+  window.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+    // Esc 關閉圖鑑 / 筆記 / 說明彈窗
+    if (e.key === 'Escape' && G.modal) {
+      e.preventDefault();
+      setModal(null);
+      SFX.click();
+      return;
+    }
+
+    // Enter 或 Space 快捷操作（標題開始 / 結算返回）
+    if (e.key === 'Enter' || e.key === ' ') {
+      if (G.state === 'title') {
+        e.preventDefault();
+        $('#btnStart').click();
+        return;
+      }
+      if (G.state === 'battle' && G.battle && G.battle.phase === 'result') {
+        e.preventDefault();
+        $('#rBack').click();
+        return;
+      }
+    }
+
+    const k = KM[e.code];
+    if (k) {
+      if (G.state === 'world' && !G.modal) {
+        e.preventDefault();
+        G.dirs[k] = true;
+      }
+      return;
+    }
+
+    if (G.state === 'battle' && G.battle && G.battle.phase === 'ask') {
+      if (e.key >= '1' && e.key <= '4') {
+        answer(Number(e.key) - 1);
+      } else if (e.key === 't' || e.key === 'T') {
+        useScope();
+      }
+    }
+  });
+
+  window.addEventListener('keyup', function (e) {
+    const k = KM[e.code];
+    if (k) G.dirs[k] = false;
+  });
+
+  window.addEventListener('blur', function () {
+    G.dirs.up = G.dirs.down = G.dirs.left = G.dirs.right = false;
+  });
+
+  document.querySelectorAll('.dp').forEach(function (b) {
+    const k = b.dataset.k;
+    const on = function (e) {
+      e.preventDefault();
+      if (G.state === 'world' && !G.modal) G.dirs[k] = true;
+      b.classList.add('on');
+      try { b.setPointerCapture(e.pointerId); } catch (_) {}
+    };
+    const off = function () {
+      G.dirs[k] = false;
+      b.classList.remove('on');
+    };
+    b.addEventListener('pointerdown', on);
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { b.addEventListener(n, off); });
+    b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  });
+
+  /* -------------------- 觀察對戰與錯題紀錄系統 -------------------- */
+  const ecv = $('#enemyCv'), ectx = ecv.getContext('2d');
+  ectx.imageSmoothingEnabled = false;
+  const mcv = $('#meCv'), mctx = mcv.getContext('2d');
+  mctx.imageSmoothingEnabled = false;
+  const optBtns = Array.prototype.slice.call(document.querySelectorAll('.opt'));
+  const LET = ['A', 'B', 'C', 'D'];
+  const dlg = $('#dialog'), qText = $('#qText');
+
+  function say(html, fb) {
+    dlg.classList.toggle('fb', !!fb);
+    qText.innerHTML = html;
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  }
+
+  function recordWrongNote(qObj) {
+    if (!qObj || !qObj.id) return;
+    if (!G.wrongNotes.some(n => n.id === qObj.id)) {
+      G.wrongNotes.unshift({
+        id: qObj.id,
+        q: qObj.q,
+        ans: qObj.a[0],
+        info: qObj.i
+      });
+      if (G.wrongNotes.length > 30) G.wrongNotes.pop();
+      STORAGE.save(G);
+      updateHUD();
+    }
+  }
+
+  function startBattle(crab) {
+    const zone = crab.zone || 'forest';
+    const id = rollCrabByZone(zone), def = CRABS[id - 1];
+    G.battle = {
+      id: id,
+      def: def,
+      crab: crab,
+      zone: zone,
+      qs: pickQuestions(id),
+      idx: 0,
+      right: 0,
+      scope: false,
+      time: 20,
+      phase: 'intro',
+      wait: 2.3,
+      opts: [],
+      q: null,
+      lastTick: 20
+    };
+    G.state = 'battle';
+
+    // 切換對戰舞台棲息地背景
+    const stg = $('#stage');
+    stg.className = 'stage ' + (ZONE_INFO[zone].cls || '');
+    $('#stageZoneTag').textContent = ZONE_INFO[zone].label;
+
+    $('#battle').hidden = false;
+    $('#result').hidden = true;
+    $('#eNo').textContent = 'No.' + String(id).padStart(2, '0');
+    $('#eName').textContent = def.name;
+    $('#eStars').textContent = stars(def.star);
+    $('#eRar').textContent = RARITY[def.star] + '・' + def.score + ' 分';
+    $('#rateTxt').textContent = '0%';
+    $('#rateFill').style.width = '0';
+    $('#qNo').textContent = '1';
+    $('#timeNum').textContent = '20';
+    $('#focusFill').style.width = '100%';
+    $('#focusBar').className = 'bar';
+    $('#scope').disabled = true;
+    $('#scopeLeft').textContent = '剩 1 次';
+
+    optBtns.forEach(function (b) {
+      b.textContent = '';
+      b.disabled = true;
+      b.className = 'opt';
+    });
+
+    ecv.classList.remove('gone', 'enemy-in');
+    void ecv.offsetWidth;
+    ecv.classList.add('enemy-in');
+    mctx.clearRect(0, 0, 84, 98);
+    mctx.drawImage(playerSprite('up', 0), 0, 0, 84, 98);
+
+    // 顯示裝扮專屬生態登場對話
+    say('遭遇' + esc(stars(def.star)) + '<b>' + esc(def.name) + '</b>！<br>' + esc(def.intro), true);
+  }
+
+  function askQuestion() {
+    const b = G.battle, q = b.qs[b.idx];
+    b.q = q;
+    b.opts = shuffle(q.a.map((t, i) => ({ t: t, ok: i === 0, gone: false })));
+    b.time = 20;
+    b.lastTick = 20;
+    b.phase = 'ask';
+
+    $('#qNo').textContent = String(b.idx + 1);
+    say(esc(q.q));
+    optBtns.forEach(function (btn, i) {
+      btn.className = 'opt';
+      btn.disabled = false;
+      btn.innerHTML = '<span class="lt">' + LET[i] + '</span><span>' + esc(b.opts[i].t) + '</span>';
+    });
+    $('#scope').disabled = b.scope;
+    $('#scopeLeft').textContent = b.scope ? '已使用' : '剩 1 次';
+  }
+
+  function lockOpts() {
+    const b = G.battle;
+    optBtns.forEach(function (btn, i) {
+      btn.disabled = true;
+      if (b.opts[i].ok) btn.classList.add('right');
+    });
+    $('#scope').disabled = true;
+  }
+
+  function answer(i) {
+    const b = G.battle;
+    if (!b || b.phase !== 'ask' || b.opts[i].gone) return;
+    b.phase = 'feedback';
+    const o = b.opts[i];
+    lockOpts();
+    if (o.ok) {
+      b.right++;
+      SFX.good();
+      say('<span class="v ok">答對了！</span>小知識：' + esc(b.q.i), true);
+    } else {
+      optBtns[i].classList.add('wrong');
+      SFX.bad();
+      recordWrongNote(b.q);
+      say('<span class="v no">差一點！</span>小知識：' + esc(b.q.i), true);
+    }
+    $('#rateTxt').textContent = (b.right * 20) + '%';
+    $('#rateFill').style.width = (b.right * 20) + '%';
+    b.wait = 2.5;
+  }
+
+  function timeout() {
+    const b = G.battle;
+    b.phase = 'feedback';
+    lockOpts();
+    SFX.bad();
+    recordWrongNote(b.q);
+    const right = b.opts.filter(o => o.ok)[0].t;
+    say('螃蟹趁你發呆時退後了一步！<br>正確答案是「' + esc(right) + '」。', true);
+    b.wait = 2.1;
+  }
+
+  function useScope() {
+    const b = G.battle;
+    if (!b || b.phase !== 'ask' || b.scope) return;
+    b.scope = true;
+    const wrongs = shuffle(b.opts.map((o, i) => o.ok ? -1 : i).filter(i => i >= 0)).slice(0, 2);
+    wrongs.forEach(i => {
+      b.opts[i].gone = true;
+      optBtns[i].disabled = true;
+      optBtns[i].classList.add('gone2');
+    });
+    if (b.time < 15) {
+      b.time = 15;
+      b.lastTick = 15;
+    }
+    $('#scope').disabled = true;
+    $('#scopeLeft').textContent = '已使用';
+    SFX.scope();
+  }
+
+  function nextStep() {
+    const b = G.battle;
+    b.idx++;
+    if (b.idx >= 5) {
+      b.phase = 'shoot1';
+      b.wait = 1.3;
+      optBtns.forEach(x => { x.disabled = true; });
+      say('舉起相機準備拍照…<br>目前拍照成功率 <b>' + (b.right * 20) + '%</b>');
+    } else {
+      askQuestion();
+    }
+  }
+
+  function updateBattle(dt) {
+    const b = G.battle;
+    if (!b) return;
+
+    // 野生螃蟹待機大螯動畫
+    ectx.clearRect(0, 0, 128, 120);
+    const fr = Math.floor(G.t * 2.2) % 2, oy = (Math.floor(G.t * 3) % 2) ? 0 : 8;
+    ectx.drawImage(crabSprite(b.id, false, fr), 0, oy, 128, 112);
+    if (b.id === 9 || b.def.star === 3) sparkles(ectx, 0, oy, 8, G.t);
+
+    if (b.phase === 'intro') {
+      b.wait -= dt;
+      if (b.wait <= 0) askQuestion();
+    } else if (b.phase === 'ask') {
+      b.time -= dt;
+      const tn = Math.max(0, Math.ceil(b.time));
+      $('#timeNum').textContent = String(tn);
+      $('#focusFill').style.width = Math.max(0, b.time / 20 * 100) + '%';
+      $('#focusBar').className = 'bar' + (b.time <= 5 ? ' low' : b.time <= 10 ? ' mid' : '');
+      if (b.time <= 5 && tn < b.lastTick && tn > 0) SFX.tick();
+      b.lastTick = tn;
+      if (b.time <= 0) timeout();
+    } else if (b.phase === 'feedback') {
+      b.wait -= dt;
+      if (b.wait <= 0) nextStep();
+    } else if (b.phase === 'shoot1') {
+      b.wait -= dt;
+      if (b.wait <= 0) {
+        b.phase = 'shoot2';
+        b.wait = 0.75;
+        const f = $('#flash');
+        f.classList.remove('go');
+        void f.offsetWidth;
+        f.classList.add('go');
+        SFX.shutter();
+        say('喀嚓！');
+      }
+    } else if (b.phase === 'shoot2') {
+      b.wait -= dt;
+      if (b.wait <= 0) resolveBattle();
+    }
+  }
+
+  function drawPhoto(id, zone, ok) {
+    const pc = $('#photoCv'), c = pc.getContext('2d');
+    c.imageSmoothingEnabled = false;
+    c.clearRect(0, 0, 128, 112);
+
+    // 拍立得背景依生態區配色
+    if (zone === 'pond') {
+      px(c, 0, 0, 128, 112, '#15274d');
+      px(c, 0, 76, 128, 36, '#1f4878');
+      px(c, 0, 76, 128, 4, '#38bdf8');
+    } else if (zone === 'road') {
+      px(c, 0, 0, 128, 112, '#18163b');
+      px(c, 0, 76, 128, 36, '#363647');
+      px(c, 16, 92, 24, 3, '#e8c547');
+      px(c, 64, 92, 24, 3, '#e8c547');
+    } else {
+      px(c, 0, 0, 128, 112, '#1d1b4a');
+      px(c, 0, 76, 128, 36, '#24603f');
+      px(c, 0, 76, 128, 4, '#2e7a50');
+    }
+
+    c.fillStyle = '#f4efc8';
+    c.fillRect(100, 10, 12, 12);
+    c.fillRect(98, 12, 16, 8);
+    c.fillRect(102, 8, 8, 16);
+
+    if (ok) {
+      c.drawImage(crabSprite(id, false, 0), 16, 16, 96, 84);
+      if (id === 9 || CRABS[id - 1].star === 3) sparkles(c, 16, 16, 6, 1.3);
+    } else {
+      c.fillStyle = '#0b0a1e';
+      c.fillRect(34, 66, 60, 26);
+      c.fillRect(42, 60, 44, 8);
+      px(c, 52, 72, 4, 4, '#ffe36e');
+      px(c, 72, 72, 4, 4, '#ffe36e');
+    }
+  }
+
+  // 檢查並解鎖觀察家徽章
+  function checkBadges(rightCount, id, ok) {
+    const newlyUnlocked = [];
+    const grant = badgeId => {
+      if (!G.badges[badgeId]) {
+        G.badges[badgeId] = true;
+        const bObj = DATA.BADGES.find(b => b.id === badgeId);
+        if (bObj) newlyUnlocked.push(bObj);
+      }
+    };
+
+    if (ok && colCount() >= 1) grant('first_shot');
+    if (rightCount === 5) grant('perfect_5');
+    if (ok && CRABS[id - 1].star === 3) grant('rare_hunter');
+    if (ok && (id === 4 || id === 6)) grant('road_guardian');
+    if (G.best >= 2000) grant('score_2000');
+    if (colCount() === 9) grant('dex_master');
+
+    return newlyUnlocked;
+  }
+
+  function resolveBattle() {
+    const b = G.battle, id = b.id, def = b.def, rate = b.right * 20;
+    const ok = Math.random() * 100 < rate;
+    let gain, lines = [];
+    const wasNew = ok && !(G.col[id] > 0);
+
+    lines.push('答對 ' + b.right + '／5 題，拍照成功率 ' + rate + '%');
+
+    if (ok) {
+      gain = def.score + (b.right === 5 ? 50 : 0);
+      G.col[id] = (G.col[id] || 0) + 1;
+      G.bestRight[id] = Math.max(G.bestRight[id] || 0, b.right);
+      lines.push('<span class="big">獲得 ' + def.score + ' 分</span>');
+      if (b.right === 5) lines.push('<span class="gold">完美觀察獎章 +50 分</span>');
+      if (wasNew) lines.push('<span class="gold">新發現！點亮圖鑑 No.' + String(id).padStart(2, '0') + '</span>');
+      SFX.win();
+    } else {
+      gain = Math.round(def.score * 0.2);
+      lines.push('野外筆記鼓勵分 +' + gain + ' 分');
+      ecv.classList.add('gone');
+      SFX.fail();
+    }
+
+    G.score += gain;
+    if (G.score > G.best) G.best = G.score;
+
+    const newBadges = checkBadges(b.right, id, ok);
+    if (newBadges.length) {
+      newBadges.forEach(nb => {
+        lines.push('<span class="gold">🏅 解鎖徽章：「' + esc(nb.name) + '」</span>');
+      });
+      setTimeout(() => SFX.badge(), 320);
+    }
+
+    STORAGE.save(G);
+    updateHUD();
+
+    b.phase = 'result';
+    $('#rTitle').textContent = ok ? '喀嚓！拍到了「' + def.name + '」！' : '好可惜！螃蟹躲進防風林洞穴了…';
+    $('#rLines').innerHTML = lines.map(l => '<div>' + l + '</div>').join('');
+
+    const pc = $('#photoCv');
+    pc.classList.remove('photo-develop');
+    void pc.offsetWidth;
+    pc.classList.add('photo-develop');
+    drawPhoto(id, b.zone, ok);
+
+    $('#result').hidden = false;
+    $('#rBack').focus();
+  }
+
+  function closeBattle() {
+    const b = G.battle;
+    if (!b) return;
+    const i = G.crabs.indexOf(b.crab);
+    if (i >= 0) G.crabs.splice(i, 1);
+    G.battle = null;
+    G.state = 'world';
+    $('#battle').hidden = true;
+    $('#result').hidden = true;
+    $('#dpad').removeAttribute('data-off');
+    updateHUD();
+  }
+
+  $('#opts').addEventListener('click', function (e) {
+    const t = e.target.closest('.opt');
+    if (t) answer(Number(t.dataset.i));
+  });
+  $('#scope').addEventListener('click', useScope);
+  $('#rBack').addEventListener('click', function () {
+    SFX.click();
+    closeBattle();
+  });
+
+  /* -------------------- 圖鑑相簿、徽章與觀察筆記渲染 -------------------- */
+  function setModal(name) {
+    ['album', 'notes', 'help'].forEach(n => {
+      $('#' + n).hidden = (n !== name);
+    });
+    G.modal = name || null;
+    G.dirs.up = G.dirs.down = G.dirs.left = G.dirs.right = false;
+  }
+
+  function renderAlbum() {
+    const g = $('#albumGrid');
+    g.textContent = '';
+    CRABS.forEach(function (c) {
+      const got = G.col[c.id] > 0;
+      const bestR = G.bestRight[c.id] || 0;
+      const d = document.createElement('div');
+      d.className = 'card' + (got ? '' : ' lock');
+
+      const cc = document.createElement('canvas');
+      cc.width = 64;
+      cc.height = 56;
+      const x = cc.getContext('2d');
+      x.imageSmoothingEnabled = false;
+      x.fillStyle = '#1d1b4a';
+      x.fillRect(0, 0, 64, 56);
+      x.drawImage(crabSprite(c.id, !got, 0), 0, 0, 64, 56);
+      if (got && (c.id === 9 || c.star === 3)) sparkles(x, 0, 0, 4, 1.3);
+      d.appendChild(cc);
+
+      const no = document.createElement('div');
+      no.className = 'no';
+      no.textContent = 'No.' + String(c.id).padStart(2, '0');
+      d.appendChild(no);
+
+      const nm = document.createElement('div');
+      nm.className = 'nm';
+      nm.textContent = got ? c.name : '？？？';
+      d.appendChild(nm);
+
+      const st = document.createElement('div');
+      st.className = 'st';
+      st.textContent = stars(c.star);
+      d.appendChild(st);
+
+      if (got) {
+        const ds = document.createElement('div');
+        ds.className = 'ds';
+        ds.textContent = c.desc;
+        d.appendChild(ds);
+
+        const ct = document.createElement('div');
+        ct.className = 'ct';
+        ct.textContent = '拍到 ×' + G.col[c.id] + '｜最高 ' + bestR + '/5 題';
+        d.appendChild(ct);
+      } else {
+        const ds = document.createElement('div');
+        ds.className = 'ds';
+        ds.textContent = '尚未發現，繼續在夜間棲息地尋找吧！';
+        d.appendChild(ds);
+      }
+      g.appendChild(d);
+    });
+
+    // 渲染 6 枚生態觀察家徽章
+    const bg = $('#badgeGrid');
+    bg.textContent = '';
+    DATA.BADGES.forEach(function (b) {
+      const unlocked = !!G.badges[b.id];
+      const item = document.createElement('div');
+      item.className = 'badge-item' + (unlocked ? '' : ' lock');
+      item.innerHTML =
+        '<div class="badge-ico">' + (unlocked ? b.icon : '🔒') + '</div>' +
+        '<div><div style="font-weight:900">' + esc(b.name) + '</div>' +
+        '<div class="dim" style="font-size:2cqw">' + esc(b.desc) + '</div></div>';
+      bg.appendChild(item);
+    });
+
+    $('#aCol').textContent = colCount() + '/9';
+    $('#aBdg').textContent = badgeCount() + '/6';
+    $('#aBest').textContent = '歷史最高分：' + G.best + ' 分';
+  }
+
+  function renderNotes() {
+    const list = $('#noteList');
+    list.textContent = '';
+    if (!G.wrongNotes.length) {
+      const empty = document.createElement('div');
+      empty.className = 'note-card';
+      empty.style.textAlign = 'center';
+      empty.innerHTML = '<div class="note-q">🎉 太棒了！目前沒有答錯的題目紀錄！</div><div class="note-i">繼續去探索夜間棲息地，挑戰 ★★★ 稀有陸蟹吧！</div>';
+      list.appendChild(empty);
+      return;
+    }
+
+    G.wrongNotes.forEach(function (n) {
+      const card = document.createElement('div');
+      card.className = 'note-card';
+      card.innerHTML =
+        '<div class="note-q">❓ ' + esc(n.q) + '</div>' +
+        '<div class="note-a">⭕ 正確解答：' + esc(n.ans) + '</div>' +
+        '<div class="note-i">💡 小知識：' + esc(n.info) + '</div>';
+      list.appendChild(card);
+    });
+  }
+
+  $('#btnAlbum').addEventListener('click', function () {
+    if (G.state !== 'world') return;
+    SFX.click();
+    renderAlbum();
+    setModal('album');
+  });
+  $('#albumClose').addEventListener('click', function () {
+    SFX.click();
+    setModal(null);
+  });
+
+  $('#btnNotes').addEventListener('click', function () {
+    if (G.state !== 'world') return;
+    SFX.click();
+    renderNotes();
+    setModal('notes');
+  });
+  $('#notesClose').addEventListener('click', function () {
+    SFX.click();
+    setModal(null);
+  });
+  $('#notesClear').addEventListener('click', function () {
+    G.wrongNotes = [];
+    STORAGE.save(G);
+    updateHUD();
+    renderNotes();
+    SFX.good();
+  });
+
+  $('#btnHelp').addEventListener('click', function () {
+    if (G.state !== 'world') return;
+    SFX.click();
+    setModal('help');
+  });
+  $('#helpClose').addEventListener('click', function () {
+    SFX.click();
+    setModal(null);
+    $('#btnReset').textContent = '清除全部存檔紀錄';
+  });
+
+  let resetArmed = false;
+  $('#btnReset').addEventListener('click', function () {
+    const b = $('#btnReset');
+    if (!resetArmed) {
+      resetArmed = true;
+      b.textContent = '再按一次確認清除全部存檔';
+      return;
+    }
+    resetArmed = false;
+    G.col = {};
+    G.bestRight = {};
+    G.badges = {};
+    G.wrongNotes = [];
+    G.best = 0;
+    G.score = 0;
+    STORAGE.clearAll();
+    updateHUD();
+    b.textContent = '已清除所有紀錄';
+  });
+
+  $('#btnSound').addEventListener('click', function () {
+    G.sound = !G.sound;
+    $('#btnSound').textContent = '音效：' + (G.sound ? '開' : '關');
+    if (G.sound) SFX.click();
+  });
+
+  $('#btnStart').addEventListener('click', function () {
+    $('#title').hidden = true;
+    G.state = 'world';
+    G.refresh = 30;
+    spawnCrabs(true);
+    $('#dpad').removeAttribute('data-off');
+    SFX.click();
+    toast('草叢裡有發亮的眼睛，走過去看看！', 2600);
+  });
+
+  /* -------------------- 主遊戲迴圈 -------------------- */
+  let last = 0;
+  function frame(ts) {
+    const dt = Math.min(0.05, (ts - last) / 1000 || 0);
+    last = ts;
+    G.t += dt;
+
+    if (toastT > 0) {
+      toastT -= dt;
+      if (toastT <= 0) toastEl.hidden = true;
+    }
+
+    if (G.state === 'world' && !G.modal) {
+      updateWorld(dt);
+    } else if (G.state === 'trans') {
+      G.trans += dt;
+      if (G.trans >= 0.9) startBattle(G.enc);
+    } else if (G.state === 'battle') {
+      updateBattle(dt);
+    }
+
+    if (G.state !== 'battle') renderWorld();
+    if (G.state === 'world' || G.state === 'title') updateHUD();
+
+    requestAnimationFrame(frame);
+  }
+
+  function init() {
+    STORAGE.load(G);
+    updateHUD();
+    fit();
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(cv);
+    window.addEventListener('resize', fit);
+
+    const tc = $('#titleCv').getContext('2d');
+    tc.imageSmoothingEnabled = false;
+    tc.drawImage(crabSprite(9, false, 0), 0, 0, 96, 84);
+    sparkles(tc, 0, 0, 6, 1.3);
+
+    $('#dpad').setAttribute('data-off', '');
+    requestAnimationFrame(frame);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
